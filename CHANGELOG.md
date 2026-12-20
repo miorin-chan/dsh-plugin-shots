@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to `@miorin/dsh-plugin-shots` will be documented in this file.
+
+## 0.1.0 — 2026-12-20
+
+- Initial standalone release extracted from the workspace screenshot runner.
+- Self-contained disposable DSH Web runner, in-process mock LLM server, headless Chrome CDP driver,
+  DSH stage composer, and shared DSH UI fixtures with zero runtime dependencies.
+- Convention-based discovery (`scripts/shots.mts` / `scripts/shots/index.mts`) and glob target matching
+  via Node's built-in `fs.glob`, with automatic `@miorin/dsh-plugin-shots` module resolution
+  for dynamically loaded plugin scripts.
+- Supports standard `Pilot` default exports, custom `run(ctx)` function escape hatches,
+  `--list`, and atomic `--write` in-place screenshot updates.

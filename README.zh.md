@@ -1,0 +1,77 @@
+# @miorin/dsh-plugin-shots
+
+[English](README.md)
+
+面向 DeepSeek Harness 插件的零运行时依赖截图 CLI 与 TypeScript 库：在一次性隔离的 DSH Web 环境中运行真实插件，
+重拍明暗配对、默认带 DSH 圆角卡片舞台的功能截图。
+
+## 前置要求
+
+- Node.js `>=22.18.0`（或 `>=24.11.0`）
+- PATH 上可用的 `dsh`
+- Google Chrome / Chromium（可用 `CHROME_BIN` 指定）
+
+## 快速开始
+
+在插件仓库内放一份 `scripts/shots.mts`（或 `scripts/shots/index.mts`），即可直接运行：
+
+```sh
+# 在单个插件仓库内运行（输出到临时候选目录）
+npx @miorin/dsh-plugin-shots
+
+# 全部校验通过后原地写回该插件的 docs/assets/screenshots/
+npx @miorin/dsh-plugin-shots --write
+
+# 在多仓工作区用 glob 自动发现并批量运行
+npx @miorin/dsh-plugin-shots 'plugins/*/scripts/shots.mts' 'plugins/*/scripts/shots/index.mts'
+
+# 只列出发现到的脚本，不启动 Chrome
+npx @miorin/dsh-plugin-shots --list 'plugins/*/scripts/shots.mts'
+```
+
+## 常用参数
+
+| 参数 | 说明 |
+| --- | --- |
+| `--write` | 全部目标通过校验后，把 PNG 原地写回各插件的 `outDir`（默认 `docs/assets/screenshots`）。 |
+| `--list` | 列出发现到的截图脚本，不启动 DSH 或 Chrome。 |
+| `--scene <id>` | 只运行指定场景。 |
+| `--theme <light\|dark>` | 只拍单个主题（跳过明暗配对校验）。 |
+| `--locale <zh\|en>` | 只拍单个语言（默认跑每个目标声明的全部语言）。 |
+| `--presentation <stage\|plain>` | 覆盖默认的 DSH 圆角渐变舞台样式。 |
+| `--out <dir>` | 指定候选目录（默认 `$TMPDIR/dsh-shot-candidates`）。 |
+| `--prebuilt` | 跳过插件构建，直接链接现有产物。 |
+
+## 编写 `scripts/shots.mts`
+
+CLI 加载脚本时会自动解析 `@miorin/dsh-plugin-shots`，插件仓库无需在自身 `node_modules` 里安装它即可直接 `import`。
+
+### 标准 `Pilot`（默认）
+
+默认导出 `Pilot` 对象即可，`id` 与 `pluginDir` 自动按脚本位置推断；中文图命名为 `<scene>-<theme>.png`，
+英文图命名为 `<scene>-en-<theme>.png`：
+
+```ts
+import { openPackage, q, type Pilot } from '@miorin/dsh-plugin-shots'
+
+const pilot: Pilot = {
+  locales: ['zh', 'en'],
+  scenes: [{
+    id: 'main',
+    async capture(page, context) {
+      await openPackage(page, '@miorin/dsh-example', context.locale)
+      const root = q('[data-plugin-detail="@miorin/dsh-example"]')
+      const witness = await page.waitFor(`(${root})?.innerText.trim().split(/\\n/)[0] ?? false`)
+      return { finder: root, padding: 14, isolate: true, witness }
+    },
+  }],
+}
+
+export default pilot
+```
+
+### 自定义函数（逃生口）
+
+需要特殊拍摄流程时，直接默认导出一个异步函数 `(ctx: CustomShotContext) => ...`：向 `ctx.outputDir` 写入 PNG，
+可选返回 `{ outDir: 'docs/images' }` 指定 `--write` 的目标目录。
+更多设计边界见 [DESIGN.md](DESIGN.md)。

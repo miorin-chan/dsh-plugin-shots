@@ -1,0 +1,90 @@
+# @miorin/dsh-plugin-shots
+
+[简体中文](README.zh.md)
+
+Minimal zero-dependency CLI and TypeScript library for capturing real, theme-paired,
+staged feature screenshots of [DeepSeek Harness](https://github.com/deepseek-ai) plugins in disposable DSH Web profiles.
+
+## Requirements
+
+- Node.js `>=22.18.0` (or `>=24.11.0`)
+- `dsh` on `PATH`
+- Google Chrome / Chromium (override with `CHROME_BIN`)
+
+## Quick start
+
+Put a `scripts/shots.mts` (or `scripts/shots/index.mts`) file in a plugin repository, then run:
+
+```sh
+# Inside a plugin repository (outputs to a temp candidate directory)
+npx @miorin/dsh-plugin-shots
+
+# Update the plugin's docs/assets/screenshots/ in place after all checks pass
+npx @miorin/dsh-plugin-shots --write
+
+# Discover and run across multiple repositories with globs
+npx @miorin/dsh-plugin-shots 'plugins/*/scripts/shots.mts' 'plugins/*/scripts/shots/index.mts'
+
+# List discovered targets without launching Chrome
+npx @miorin/dsh-plugin-shots --list 'plugins/*/scripts/shots.mts'
+```
+
+## Options
+
+| Flag | Description |
+| --- | --- |
+| `--write` | Copy verified PNGs into each target's `outDir` (default `docs/assets/screenshots`) after all targets succeed. |
+| `--list` | List discovered shot scripts without launching DSH or Chrome. |
+| `--scene <id>` | Run only the named scene. |
+| `--theme <light\|dark>` | Capture a single theme (skips light/dark pair validation). |
+| `--locale <zh\|en>` | Capture a single locale (default: all locales declared by each target). |
+| `--presentation <stage\|plain>` | Override the default DSH rounded-card gradient stage. |
+| `--out <dir>` | Candidate output directory (default `$TMPDIR/dsh-shot-candidates`). |
+| `--prebuilt` | Link plugins as-is without running their build script first. |
+
+## Writing `scripts/shots.mts`
+
+The CLI registers a module hook so `import ... from '@miorin/dsh-plugin-shots'` works even
+when the package is not installed in the plugin's own `node_modules`.
+
+### Standard `Pilot` (default)
+
+Default-export a `Pilot` object. `id` and `pluginDir` are inferred automatically from the script path;
+Chinese files are named `<scene>-<theme>.png` and English files `<scene>-en-<theme>.png`.
+
+```ts
+import { openPackage, q, type Pilot } from '@miorin/dsh-plugin-shots'
+
+const pilot: Pilot = {
+  locales: ['zh', 'en'],
+  scenes: [{
+    id: 'main',
+    async capture(page, context) {
+      await openPackage(page, '@miorin/dsh-example', context.locale)
+      const root = q('[data-plugin-detail="@miorin/dsh-example"]')
+      const witness = await page.waitFor(`(${root})?.innerText.trim().split(/\\n/)[0] ?? false`)
+      return { finder: root, padding: 14, isolate: true, witness }
+    },
+  }],
+}
+
+export default pilot
+```
+
+### Custom runner (escape hatch)
+
+For bespoke capture flows, default-export an async function `(ctx: CustomShotContext) => ...`.
+Write PNGs into `ctx.outputDir` (and optionally return `{ outDir: 'docs/images' }`
+to customize the `--write` destination).
+
+```ts
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { CustomShotContext } from '@miorin/dsh-plugin-shots'
+
+export default async function run(ctx: CustomShotContext) {
+  // Use ctx.prepare, ctx.withEnvironment, ctx.open, ctx.capture, ctx.stage, ctx.assertPair
+  await writeFile(join(ctx.outputDir, 'preview-light.png'), Buffer.alloc(0))
+  return { outDir: 'docs/images' }
+}
+```
