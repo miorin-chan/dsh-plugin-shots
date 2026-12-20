@@ -38,7 +38,7 @@ npx @miorin/dsh-plugin-shots --list 'plugins/*/scripts/shots.mts'
 | `--scene <id>` | Run only the named scene. |
 | `--theme <light\|dark>` | Capture a single theme (skips light/dark pair validation). |
 | `--locale <zh\|en>` | Capture a single locale (default: all locales declared by each target). |
-| `--presentation <stage\|plain>` | Override the default DSH rounded-card gradient stage. |
+| `--presentation <stage\|plain>` | Override the default DSH rounded hairline-bordered card frame. |
 | `--out <dir>` | Candidate output directory (default `$TMPDIR/dsh-shot-candidates`). |
 | `--prebuilt` | Link plugins as-is without running their build script first. |
 

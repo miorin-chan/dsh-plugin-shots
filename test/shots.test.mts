@@ -23,7 +23,9 @@ import {
   runShots,
   shotFileName,
   STAGE_PADDING,
+  STAGE_RADIUS,
   stageHtml,
+  stageRadius,
   stageSize,
   workspaceName,
 } from '../dist/index.js'
@@ -200,14 +202,22 @@ test('stage presentation resolves globally and keeps light/dark pixels aligned',
   assert.equal(resolvePresentation('plain', { presentation: 'stage' }, {}), 'plain')
   assert.equal(resolvePresentation(undefined, { presentation: 'plain' }, { presentation: 'stage' }), 'stage')
   assert.equal(resolvePresentation(undefined, {}, { presentation: 'plain' }), 'plain')
+  assert.equal(STAGE_PADDING, 0)
+  assert.equal(stageRadius({ width: 100, height: 44 }), STAGE_RADIUS)
+  assert.equal(stageRadius({ width: 98, height: 37 }), 12)
   assert.deepEqual(stageSize({ width: 100, height: 40 }, 2), {
     width: (100 + STAGE_PADDING * 2) * 2,
     height: (40 + STAGE_PADDING * 2) * 2,
   })
-  const html = stageHtml({ theme: 'dark', width: 100, height: 40, image: 'data:image/png;base64,AA' })
-  assert.match(html, /#0d0d0f/u)
-  assert.match(html, /#151517/u)
-  assert.match(html, /data:image\/png;base64,AA/u)
+  const darkHtml = stageHtml({ theme: 'dark', width: 100, height: 44, image: 'data:image/png;base64,AA' })
+  assert.match(darkHtml, /#2c2c2f/u)
+  assert.match(darkHtml, /border-radius: 14px/u)
+  assert.match(darkHtml, /background: transparent/u)
+  assert.doesNotMatch(darkHtml, /radial-gradient/u)
+  assert.match(darkHtml, /data:image\/png;base64,AA/u)
+  const lightHtml = stageHtml({ theme: 'light', width: 98, height: 37, image: 'data:image/png;base64,AA' })
+  assert.match(lightHtml, /#e4e6ea/u)
+  assert.match(lightHtml, /border-radius: 12px/u)
   assert.equal(displayWidth(1000), 400)
   assert.equal(displayWidth(2400), 800)
 })

@@ -4,19 +4,13 @@ import { open, type Page } from './page.js'
 import type { Pilot, Presentation, Target, Theme } from './types.js'
 
 /** Frame padding and card corner radius in CSS px around the captured image. */
-export const STAGE_PADDING = 32
-export const STAGE_RADIUS = 12
+export const STAGE_PADDING = 0
+export const STAGE_RADIUS = 14
 
-const CARD_BG: Record<Theme, string> = { light: '#ffffff', dark: '#151517' }
-const BACKDROP: Record<Theme, string> = {
-  light: `radial-gradient(560px 380px at 6% 0%, rgba(65,118,230,.10), transparent 70%),
-          radial-gradient(560px 400px at 96% 100%, rgba(65,210,172,.11), transparent 70%), #f2f4f7`,
-  dark: `radial-gradient(560px 380px at 6% 0%, rgba(65,118,230,.18), transparent 70%),
-         radial-gradient(560px 400px at 96% 100%, rgba(65,210,172,.10), transparent 70%), #0d0d0f`,
-}
-const SHADOW: Record<Theme, string> = {
-  light: '0 0 0 .5px rgba(17,24,39,.12), 0 14px 30px -14px rgba(30,41,80,.28), 0 4px 10px -6px rgba(30,41,80,.12)',
-  dark: '0 0 0 .5px rgba(255,255,255,.10), 0 16px 34px -14px rgba(0,0,0,.55), 0 4px 10px -6px rgba(0,0,0,.35)',
+const CARD_BORDER: Record<Theme, string> = { light: '#e4e6ea', dark: '#2c2c2f' }
+
+export function stageRadius(size: { width: number, height: number }): number {
+  return Math.max(1, Math.min(STAGE_RADIUS, Math.floor(Math.min(size.width, size.height) / 3)))
 }
 
 export function stageSize(clip: { width: number, height: number }, scale: number) {
@@ -27,6 +21,8 @@ export function stageHtml(options: { theme: Theme, width: number, height: number
   const { theme, width, height, image } = options
   const outerWidth = width + STAGE_PADDING * 2
   const outerHeight = height + STAGE_PADDING * 2
+  const radius = stageRadius({ width, height })
+  const clipRadius = Math.max(0, radius - 0.5)
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -35,9 +31,10 @@ export function stageHtml(options: { theme: Theme, width: number, height: number
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: ${outerWidth}px; height: ${outerHeight}px; overflow: hidden; background: transparent; }
-  #dsh-shot-stage { width: ${outerWidth}px; height: ${outerHeight}px; padding: ${STAGE_PADDING}px; background: ${BACKDROP[theme]}; }
-  #dsh-shot-card { width: ${width}px; height: ${height}px; overflow: hidden; border-radius: ${STAGE_RADIUS}px; background: ${CARD_BG[theme]}; box-shadow: ${SHADOW[theme]}; }
-  #dsh-shot-card img { display: block; width: ${width}px; height: ${height}px; }
+  #dsh-shot-stage { width: ${outerWidth}px; height: ${outerHeight}px; padding: ${STAGE_PADDING}px; background: transparent; }
+  #dsh-shot-card { position: relative; width: ${width}px; height: ${height}px; overflow: hidden; border-radius: ${radius}px; background: transparent; }
+  #dsh-shot-card img { display: block; width: ${width}px; height: ${height}px; clip-path: inset(0.5px round ${clipRadius}px); }
+  #dsh-shot-card::after { content: ''; position: absolute; inset: 0; border-radius: ${radius}px; border: 1px solid ${CARD_BORDER[theme]}; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -79,7 +76,7 @@ export class StageComposer {
         mobile: false,
       })
       await page.eval('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))')
-      await page.shot(target)
+      await page.shot(target, undefined, { omitBackground: true })
     } finally {
       await rm(file, { force: true })
     }

@@ -51,10 +51,10 @@ export {
   writeInertBundle,
 } from './fixtures.js'
 export { byLabel, bySel, byText, open, rowOf } from './page.js'
-export type { OpenOptions, Page } from './page.js'
+export type { OpenOptions, Page, ShotOptions } from './page.js'
 export { runShots } from './runner.js'
 export type { RunOptions, RunSummary, TargetRunSummary } from './runner.js'
-export { resolvePresentation, STAGE_PADDING, StageComposer, stageHtml, stageSize } from './stage.js'
+export { resolvePresentation, STAGE_PADDING, STAGE_RADIUS, StageComposer, stageHtml, stageRadius, stageSize } from './stage.js'
 export { pilotLocales, presentations, shotFileName, shotLocales, themes, workspaceName } from './types.js'
 export type {
   CustomShotContext,

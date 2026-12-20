@@ -3,7 +3,7 @@
 [English](README.md)
 
 面向 DeepSeek Harness 插件的零运行时依赖截图 CLI 与 TypeScript 库：在一次性隔离的 DSH Web 环境中运行真实插件，
-重拍明暗配对、默认带 DSH 圆角卡片舞台的功能截图。
+重拍明暗配对、默认带 DSH 圆角细描边卡片外框的功能截图。
 
 ## 前置要求
 
@@ -38,7 +38,7 @@ npx @miorin/dsh-plugin-shots --list 'plugins/*/scripts/shots.mts'
 | `--scene <id>` | 只运行指定场景。 |
 | `--theme <light\|dark>` | 只拍单个主题（跳过明暗配对校验）。 |
 | `--locale <zh\|en>` | 只拍单个语言（默认跑每个目标声明的全部语言）。 |
-| `--presentation <stage\|plain>` | 覆盖默认的 DSH 圆角渐变舞台样式。 |
+| `--presentation <stage\|plain>` | 覆盖默认的 DSH 圆角细描边卡片样式。 |
 | `--out <dir>` | 指定候选目录（默认 `$TMPDIR/dsh-shot-candidates`）。 |
 | `--prebuilt` | 跳过插件构建，直接链接现有产物。 |
 

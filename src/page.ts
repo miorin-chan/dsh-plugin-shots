@@ -32,6 +32,10 @@ interface ScreenshotClip extends Point {
   scale?: number
 }
 
+export interface ShotOptions {
+  readonly omitBackground?: boolean
+}
+
 interface PageErrors {
   consoleErrors: string[]
   exceptions: string[]
@@ -49,7 +53,7 @@ export interface Page {
   typeInto(selector: string, value: string): Promise<string | undefined>
   key(key: string): Promise<void>
   reload(): Promise<void>
-  shot<File extends PathLike | FileHandle>(file: File, clip?: ScreenshotClip): Promise<File>
+  shot<File extends PathLike | FileHandle>(file: File, clip?: ScreenshotClip, options?: ShotOptions): Promise<File>
   errors(): PageErrors
   close(): Promise<void>
 }
@@ -178,15 +182,26 @@ export async function open(url: string, { scheme, viewport }: OpenOptions = {}):
         await sleep(200)
       }
     },
-    async shot(file, clip) {
-      const { result } = await session.send('Page.captureScreenshot', clip === undefined
-        ? { format: 'png' }
-        : { format: 'png', clip: { ...clip, scale: clip.scale ?? 2 } })
-      if (typeof result !== 'object' || result === null || !('data' in result) || typeof result.data !== 'string') {
-        throw new Error('Chrome did not return screenshot data')
+    async shot(file, clip, options) {
+      const omitBackground = options?.omitBackground === true
+      if (omitBackground) {
+        await session.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } })
       }
-      await writeFile(file, Buffer.from(result.data, 'base64'))
-      return file
+      try {
+        const params: Record<string, unknown> = { format: 'png' }
+        if (clip !== undefined) params.clip = { ...clip, scale: clip.scale ?? 2 }
+        if (omitBackground) params.omitBackground = true
+        const { result } = await session.send('Page.captureScreenshot', params)
+        if (typeof result !== 'object' || result === null || !('data' in result) || typeof result.data !== 'string') {
+          throw new Error('Chrome did not return screenshot data')
+        }
+        await writeFile(file, Buffer.from(result.data, 'base64'))
+        return file
+      } finally {
+        if (omitBackground) {
+          await session.send('Emulation.setDefaultBackgroundColorOverride', {})
+        }
+      }
     },
     errors: () => ({ consoleErrors: session.consoleMessages(), exceptions: session.exceptions(), logErrors: session.logErrors() }),
     async close() {
