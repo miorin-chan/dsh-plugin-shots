@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile, rm } from 'node:fs/promises'
 import type { Page } from './page.js'
-import { stageSize, type StageComposer } from './stage.js'
+import { STAGE_RADIUS, stageSize, type StageComposer } from './stage.js'
 import type { Presentation, ShotViewport, Target, Theme } from './types.js'
 
 export const viewport: ShotViewport = { width: 1440, height: 900, deviceScaleFactor: 2 }
 const canvas = { light: '#f2f3f5', dark: '#0d0d0f' }
 
 interface Rect { x: number, y: number, width: number, height: number }
+interface Measured extends Rect { radius: number }
 
 export function clipFor(rect: Rect, padding: number, frame = viewport) {
   if (![rect.x, rect.y, rect.width, rect.height, padding].every(Number.isFinite)
@@ -23,9 +24,10 @@ export function clipFor(rect: Rect, padding: number, frame = viewport) {
   return { x, y, width: right - x, height: bottom - y, scale: frame.mobile ? 1 : frame.deviceScaleFactor }
 }
 
-function isRect(value: unknown): value is Rect {
-  return typeof value === 'object' && value !== null && 'x' in value && 'y' in value && 'width' in value && 'height' in value
-    && [value.x, value.y, value.width, value.height].every(v => typeof v === 'number')
+function isMeasured(value: unknown): value is Measured {
+  return typeof value === 'object' && value !== null
+    && 'x' in value && 'y' in value && 'width' in value && 'height' in value && 'radius' in value
+    && [value.x, value.y, value.width, value.height, value.radius].every(v => typeof v === 'number')
 }
 
 const attr = 'data-dsh-plugin-shots-hidden'
@@ -44,7 +46,7 @@ export const animationsSettled = (finder: string) => `(() => {
   });
 })()`
 
-async function measure(page: Page, target: Target): Promise<Rect> {
+async function measure(page: Page, target: Target): Promise<Measured> {
   if (target.frame?.length === 0) throw new Error('Screenshot frame must contain at least one finder')
   const value = await page.eval(`(() => {
     const target = (${target.finder});
@@ -58,9 +60,16 @@ async function measure(page: Page, target: Target): Promise<Rect> {
     const y = Math.min(...rects.map(r => r.top));
     const width = Math.max(...rects.map(r => r.right)) - x;
     const height = Math.max(...rects.map(r => r.bottom)) - y;
-    return { x, y, width, height };
+    const style = ${target.frame === undefined ? 'getComputedStyle(target)' : 'null'};
+    const radius = style === null ? 0 : Math.min(
+      parseFloat(style.borderTopLeftRadius) || 0,
+      parseFloat(style.borderTopRightRadius) || 0,
+      parseFloat(style.borderBottomRightRadius) || 0,
+      parseFloat(style.borderBottomLeftRadius) || 0,
+    );
+    return { x, y, width, height, radius };
   })()`)
-  if (!isRect(value)) throw new Error('Screenshot target/frame was not visible or was outside the isolated target')
+  if (!isMeasured(value)) throw new Error('Screenshot target/frame was not visible or was outside the isolated target')
   return value
 }
 
@@ -78,8 +87,9 @@ export async function capture(page: Page, target: Target, theme: Theme, path: st
   if (witness === undefined) throw new Error('Screenshot witness must be JSON-serializable')
   await page.eval('document.fonts.ready.then(() => true)')
   await page.waitFor(animationsSettled(target.finder))
-  const rect = await measure(page, target)
-  const clip = clipFor(rect, target.padding ?? 20, frame)
+  const padding = target.padding ?? 20
+  const measured = await measure(page, target)
+  const clip = clipFor(measured, padding, frame)
   try {
     try {
       if (target.isolate) {
@@ -107,8 +117,11 @@ export async function capture(page: Page, target: Target, theme: Theme, path: st
       'Chrome screenshot size must match the crop at the requested device scale')
     if (temporary) {
       if (options.stage === undefined) throw new Error('Stage presentation needs a StageComposer')
+      const radius = padding === 0 && measured.radius > 0
+        ? Math.max(STAGE_RADIUS, Math.round(measured.radius))
+        : undefined
       await options.stage.compose(raw, path, {
-        theme, width: clip.width, height: clip.height, scale: frame.deviceScaleFactor,
+        theme, width: clip.width, height: clip.height, scale: frame.deviceScaleFactor, radius,
       })
     }
   } finally {

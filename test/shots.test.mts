@@ -204,6 +204,7 @@ test('stage presentation resolves globally and keeps light/dark pixels aligned',
   assert.equal(resolvePresentation(undefined, {}, { presentation: 'plain' }), 'plain')
   assert.equal(STAGE_PADDING, 0)
   assert.equal(stageRadius({ width: 100, height: 44 }), STAGE_RADIUS)
+  assert.equal(stageRadius({ width: 100, height: 60 }, 16), 16)
   assert.equal(stageRadius({ width: 98, height: 37 }), 12)
   assert.deepEqual(stageSize({ width: 100, height: 40 }, 2), {
     width: (100 + STAGE_PADDING * 2) * 2,
@@ -215,6 +216,9 @@ test('stage presentation resolves globally and keeps light/dark pixels aligned',
   assert.match(darkHtml, /background: transparent/u)
   assert.doesNotMatch(darkHtml, /radial-gradient/u)
   assert.match(darkHtml, /data:image\/png;base64,AA/u)
+  const customRadiusHtml = stageHtml({ theme: 'dark', width: 200, height: 200, image: 'data:image/png;base64,AA', radius: 18 })
+  assert.match(customRadiusHtml, /border-radius: 18px/u)
+  assert.match(customRadiusHtml, /inset\(0\.5px round 17\.5px\)/u)
   const lightHtml = stageHtml({ theme: 'light', width: 98, height: 37, image: 'data:image/png;base64,AA' })
   assert.match(lightHtml, /#e4e6ea/u)
   assert.match(lightHtml, /border-radius: 12px/u)

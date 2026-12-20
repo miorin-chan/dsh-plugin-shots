@@ -9,19 +9,19 @@ export const STAGE_RADIUS = 14
 
 const CARD_BORDER: Record<Theme, string> = { light: '#e4e6ea', dark: '#2c2c2f' }
 
-export function stageRadius(size: { width: number, height: number }): number {
-  return Math.max(1, Math.min(STAGE_RADIUS, Math.floor(Math.min(size.width, size.height) / 3)))
+export function stageRadius(size: { width: number, height: number }, preferred = STAGE_RADIUS): number {
+  return Math.max(1, Math.min(preferred, Math.floor(Math.min(size.width, size.height) / 3)))
 }
 
 export function stageSize(clip: { width: number, height: number }, scale: number) {
   return { width: (clip.width + STAGE_PADDING * 2) * scale, height: (clip.height + STAGE_PADDING * 2) * scale }
 }
 
-export function stageHtml(options: { theme: Theme, width: number, height: number, image: string }) {
+export function stageHtml(options: { theme: Theme, width: number, height: number, image: string, radius?: number }) {
   const { theme, width, height, image } = options
   const outerWidth = width + STAGE_PADDING * 2
   const outerHeight = height + STAGE_PADDING * 2
-  const radius = stageRadius({ width, height })
+  const radius = stageRadius({ width, height }, options.radius ?? STAGE_RADIUS)
   const clipRadius = Math.max(0, radius - 0.5)
   return `<!doctype html>
 <html lang="zh-CN">
@@ -57,12 +57,12 @@ export function resolvePresentation(
 export class StageComposer {
   #page: Promise<Page> | undefined
 
-  async compose(source: string, target: string, options: { theme: Theme, width: number, height: number, scale: number }) {
+  async compose(source: string, target: string, options: { theme: Theme, width: number, height: number, scale: number, radius?: number }) {
     const page = await (this.#page ??= open('about:blank', {
       viewport: { width: 1, height: 1, deviceScaleFactor: options.scale },
     }))
     const image = `data:image/png;base64,${(await readFile(source)).toString('base64')}`
-    const html = stageHtml({ theme: options.theme, width: options.width, height: options.height, image })
+    const html = stageHtml({ theme: options.theme, width: options.width, height: options.height, image, radius: options.radius })
     const file = `${target}.stage.html`
     await writeFile(file, html)
     try {
