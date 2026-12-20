@@ -1,6 +1,6 @@
 {
   "name": "@miorin/dsh-plugin-shots",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "type": "module",
   "description": "Capture real, theme-paired, staged feature screenshots for DeepSeek Harness plugins in disposable DSH Web profiles.",
@@ -13,7 +13,7 @@
     "cli"
   ],
   "bin": {
-    "dsh-plugin-shots": "./dist/cli.js"
+    "dsh-plugin-shots": "dist/cli.js"
   },
   "exports": {
     ".": {

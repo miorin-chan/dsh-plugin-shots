@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { inferId, inferPluginDir } from '../dist/discover.js'
 import { requestedCall } from '../dist/mock-llm.js'
 import {
@@ -252,4 +254,17 @@ test('mock LLM parser steps through !tool directives and ignores malformed JSON'
     { name: 'read_file', arguments: '{"path":"b.ts"}' },
   )
   assert.equal(requestedCall([user, { role: 'tool', content: 'ok' }, { role: 'tool', content: 'ok' }]), undefined)
+})
+
+test('CLI executes when invoked through a bin symlink (e.g. npx / node_modules/.bin)', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-shots-bin-'))
+  try {
+    const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url))
+    const link = join(dir, 'dsh-plugin-shots')
+    await symlink(cli, link)
+    const stdout = execFileSync(process.execPath, [link, '--help'], { encoding: 'utf8' })
+    assert.match(stdout, /^Usage: dsh-plugin-shots/u)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 })

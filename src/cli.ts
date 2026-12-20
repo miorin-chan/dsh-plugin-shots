@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** CLI entry point for `@miorin/dsh-plugin-shots`. */
 
+import { realpathSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -118,7 +119,16 @@ export async function runCli(args: readonly string[], cwd = process.cwd()): Prom
   })
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isDirectEntry(): boolean {
+  if (!process.argv[1]) return false
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  }
+}
+
+if (isDirectEntry()) {
   runCli(process.argv.slice(2)).catch(error => {
     console.error(`dsh-plugin-shots: ${redact(error instanceof Error ? error.message : String(error))}`)
     process.exitCode = 1

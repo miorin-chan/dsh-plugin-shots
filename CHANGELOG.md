@@ -2,6 +2,12 @@
 
 All notable changes to `@miorin/dsh-plugin-shots` will be documented in this file.
 
+## 0.1.1 — 2026-12-20
+
+- Resolve symlinks in the CLI entry guard so `npx @miorin/dsh-plugin-shots`
+  and `node_modules/.bin/dsh-plugin-shots` execute reliably.
+- Normalize `bin` path in `package.json` to `dist/cli.js`.
+
 ## 0.1.0 — 2026-12-20
 
 - Initial standalone release extracted from the workspace screenshot runner.
