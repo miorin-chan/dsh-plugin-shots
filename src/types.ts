@@ -51,6 +51,12 @@ export interface SeedFixture {
   readonly pluginDir: string
 }
 
+export interface PilotModel {
+  replyDelayMs?: number
+  reply?: string
+  title?: string
+}
+
 export interface Pilot {
   /** Short identifier; defaults to the plugin directory name without a leading `dsh-`. */
   id?: string
@@ -64,7 +70,8 @@ export interface Pilot {
   presentation?: Presentation
   scenes: readonly Scene[]
   viewport?: ShotViewport
-  model?: { replyDelayMs?: number, reply?: string, title?: string }
+  /** Mock model output; pass a function when the reply depends on the interface language. */
+  model?: PilotModel | ((context: SceneContext) => PilotModel)
   seed?(
     fixture: SeedFixture,
     context: SceneContext,

@@ -62,6 +62,7 @@ export type {
   CustomShotResult,
   CustomShotRunner,
   Pilot,
+  PilotModel,
   Presentation,
   Scene,
   SceneContext,

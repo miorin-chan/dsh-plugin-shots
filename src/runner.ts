@@ -9,7 +9,7 @@ import { assertPair, capture, displayWidth, pngSize, viewport } from './capture.
 import { resolveChrome } from './cdp.js'
 import { discoverScripts, loadTarget, type DiscoveredTarget } from './discover.js'
 import { prepare, redact, version, withEnvironment } from './dsh.js'
-import { fixtureText } from './fixtures.js'
+import { clickControl, fixtureText } from './fixtures.js'
 import { byText, open, type Page } from './page.js'
 import { resolvePresentation, StageComposer } from './stage.js'
 import {
@@ -74,7 +74,7 @@ async function takePilotScenes(
   const welcome = byText(fixtureText(locale).welcome, '[role="dialog"] button')
   await page.waitFor(`document.readyState === 'complete' && Boolean((${welcome}) || document.querySelector('[contenteditable="true"]'))`)
   if (await page.eval(`Boolean(${welcome})`)) {
-    assert.equal(typeof await page.click(welcome), 'object', 'Could not acknowledge the preview notice in the fixture')
+    await clickControl(page, welcome, 'the preview notice')
     await page.waitFor(`!(${welcome})`)
   }
   await page.waitFor(`getComputedStyle(document.documentElement).colorScheme === ${JSON.stringify(theme)}`)

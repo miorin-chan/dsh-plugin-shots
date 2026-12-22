@@ -195,10 +195,11 @@ export async function withEnvironment<T>(
   const safeHome = assertDisposableHome(home)
   const context = sceneContext(locale)
   const text = fixtureText(locale)
+  const output = typeof pilot.model === 'function' ? pilot.model(context) : pilot.model
   const model = await startMockLlm({
-    title: pilot.model?.title ?? text.title,
-    reply: pilot.model?.reply ?? text.reply,
-    replyDelayMs: pilot.model?.replyDelayMs ?? 0,
+    title: output?.title ?? text.title,
+    reply: output?.reply ?? text.reply,
+    replyDelayMs: output?.replyDelayMs ?? 0,
   })
   try {
     const patch = join(safeHome, 'profiles/web/cordis.patch.yml')
