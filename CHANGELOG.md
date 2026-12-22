@@ -2,10 +2,14 @@
 
 All notable changes to `@miorin/dsh-plugin-shots` will be documented in this file.
 
-## Unreleased
+## 0.1.2 — 2026-12-22
+
+- Use a clean rounded hairline card frame as the default screenshot stage and align stage corner radius
+  to tight rounded elements.
 
 - Add English text to the demo presets, inert demo plugin, plugin detail, rename, and new-session helpers.
-  `demoPresetFor(locale)`, `baselinePresetFor(locale)`, and `pluginsButtonFor(locale)` replace the Chinese-only constants,
+  `demoPresetFor(locale)`, `baselinePresetFor(locale)`,
+  and `pluginsButtonFor(locale)` replace the Chinese-only constants,
   and `newSessionButton(locale)` finds the New Session button in either language.
 - `model` in a pilot may be a function of the scene context, so mock replies can follow the interface language.
 - `clickControl` waits for a control to stop moving before it clicks.
