@@ -132,7 +132,7 @@ export async function openSessionMenu(page: Page, row = sessionRow()) {
 }
 
 export const menuItem = (label: string) => byText(label, '[data-context-menu] [role="menuitem"]')
-const newSessionButton = (locale: ShotLocale = 'zh') => {
+export const newSessionButton = (locale: ShotLocale = 'zh') => {
   const text = fixtureText(locale)
   return byText(text.newSession, `button[aria-label=${JSON.stringify(text.newSessionAria)}]`)
 }
@@ -140,7 +140,7 @@ export const newSession = newSessionButton()
 
 export async function renameSession(page: Page, title: string, locale: ShotLocale = 'zh') {
   const text = fixtureText(locale)
-  await openSessionMenu(page)
+  await openSessionMenu(page, sessionRow(text.title))
   await click(page, menuItem(text.rename))
   const dialog = `[role="dialog"][aria-label=${JSON.stringify(text.renameTitle)}]`
   const input = `${dialog} input[aria-label=${JSON.stringify(text.sessionName)}]`
@@ -170,21 +170,44 @@ export async function startDemoConversation(page: Page, locale: ShotLocale = 'zh
   await page.waitFor(`Boolean(${chatNode(text.reply)})`, 30_000)
 }
 
-export const demoPreset = {
-  id: 'release-review',
-  name: '发布审阅',
-  description: '专注于核对发布说明，保留文件读取能力。',
+interface PresetText {
+  readonly id: string
+  readonly name: string
+  readonly description: string
 }
 
-export const baselinePreset = { id: 'release-prep', name: '发布准备' }
+const demoPresets: Record<ShotLocale, PresetText & { readonly persona: string }> = {
+  zh: {
+    id: 'release-review',
+    name: '发布审阅',
+    description: '专注于核对发布说明，保留文件读取能力。',
+    persona: '专注于核对发布说明。',
+  },
+  en: {
+    id: 'release-review',
+    name: 'Release Review',
+    description: 'Checks release notes and can still read files.',
+    persona: 'Focus on checking the release notes.',
+  },
+}
 
-export async function seedDemoPreset(home: string, includeBaseline = false) {
+const baselinePresets: Record<ShotLocale, PresetText> = {
+  zh: { id: 'release-prep', name: '发布准备', description: '整理发布资料，可以读取工作区文件并运行检查命令。' },
+  en: { id: 'release-prep', name: 'Release Prep', description: 'Prepares release material, reads workspace files and runs checks.' },
+}
+
+export const demoPresetFor = (locale: ShotLocale) => demoPresets[locale]
+export const baselinePresetFor = (locale: ShotLocale) => baselinePresets[locale]
+
+export async function seedDemoPreset(home: string, includeBaseline = false, locale: ShotLocale = 'zh') {
+  const demoPreset = demoPresetFor(locale)
+  const baselinePreset = baselinePresetFor(locale)
   const baseline = includeBaseline ? `    - id: preset-${baselinePreset.id}
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: ${baselinePreset.id}
         name: ${JSON.stringify(baselinePreset.name)}
-        description: 整理发布资料，可以读取工作区文件并运行检查命令。
+        description: ${JSON.stringify(baselinePreset.description)}
         order: 0
         plugins:
           - id: tool-fs
@@ -208,7 +231,7 @@ export async function seedDemoPreset(home: string, includeBaseline = false) {
           - id: release-persona
             name: '@deepseek-ai/dsh-persona'
             config:
-              prefix: 专注于核对发布说明。
+              prefix: ${JSON.stringify(demoPreset.persona)}
 ${baseline}`)
 }
 
@@ -238,11 +261,11 @@ export async function writeInertBundle(directory: string, name: string, title: s
     writeFile(join(directory, 'index.js'), 'export function apply() {}\n', { flag: 'wx' }),
     writeFile(join(directory, 'cordis.patch.yml'), `- insert:\n    - id: ${name}\n      name: ${name}\n`, { flag: 'wx' }),
     writeFile(join(directory, 'locale/zh.json'), JSON.stringify({ meta: { title, description: '截图回放使用的演示插件。' } }), { flag: 'wx' }),
+    writeFile(join(directory, 'locale/en.json'), JSON.stringify({ meta: { title, description: 'Demo plugin for screenshots.' } }), { flag: 'wx' }),
   ])
 }
 
-export const pluginsButton = q('nav[aria-label="全局面板"] button[aria-label="插件"]')
-const pluginsButtonFor = (locale: ShotLocale = 'zh') => {
+export const pluginsButtonFor = (locale: ShotLocale = 'zh') => {
   const text = fixtureText(locale)
   const panel = locale === 'en' ? 'nav[aria-label="Global panels"]' : 'nav[aria-label="全局面板"]'
   return q(`${panel} button[aria-label=${JSON.stringify(text.plugins)}]`)
@@ -254,10 +277,14 @@ export const pluginTab = (id: string) => q(`[data-plugin-panel] [role="tab"][id$
 export async function clickControl(page: Page, finder: string, label: string) {
   await page.waitFor(`Boolean((${finder})?.getClientRects().length)`, 20_000)
   await page.eval(`(${finder}).scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'})`)
-  await page.waitFor(`(() => {
+  // Panels keep moving while their content arrives, so the control must also hold still between two samples.
+  await page.waitFor(`(async () => {
+    const before = (${finder})?.getBoundingClientRect();
+    await new Promise(done => setTimeout(done, 150));
     const el = (${finder});
-    if (!el || el.disabled) return false;
+    if (!before || !el || el.disabled) return false;
     const {x, y, width, height} = el.getBoundingClientRect();
+    if (x !== before.x || y !== before.y) return false;
     const hit = document.elementFromPoint(x + width / 2, y + height / 2);
     return el.contains(hit);
   })()`)
@@ -306,12 +333,13 @@ export async function pressLetterShortcut(page: Page, shortcut: string, letter: 
   }
 }
 
-export async function openPluginDetail(page: Page, id: string) {
+export async function openPluginDetail(page: Page, id: string, locale: ShotLocale = 'zh') {
+  const text = fixtureText(locale)
   const name = `@miorin/dsh-${id}`
   const card = `[data-plugin-package=${JSON.stringify(name)}]`
-  await click(page, byLabel('插件', '[data-slot="sidebar"] button'), 'Plugins sidebar entry')
+  await click(page, byLabel(text.plugins, '[data-slot="sidebar"] button'), 'Plugins sidebar entry')
   if (!await page.eval(`Boolean(${bySel(card)})`)) {
-    const installed = byText('已安装', '[data-plugin-panel] [role="tab"]:not([aria-selected="true"])')
+    const installed = byText(text.installed, '[data-plugin-panel] [role="tab"]:not([aria-selected="true"])')
     if (await page.eval(`Boolean(${installed})`)) await click(page, installed, 'Installed plugins tab')
   }
   const button = bySel(`${card} button[aria-describedby]`)
@@ -330,8 +358,9 @@ export async function openPluginDetail(page: Page, id: string) {
   await page.waitFor(`Boolean(${bySel(`[data-plugin-detail=${JSON.stringify(name)}]`)})`)
 }
 
-export async function returnToConversation(page: Page) {
-  await click(page, byText('新会话', '[data-slot="sidebar"] button[aria-label="新建会话"]'), 'New conversation')
+export async function returnToConversation(page: Page, locale: ShotLocale = 'zh') {
+  const text = fixtureText(locale)
+  await click(page, byText(text.newSession, `[data-slot="sidebar"] button[aria-label=${JSON.stringify(text.newSessionAria)}]`), 'New conversation')
   await page.waitFor(`!(${bySel('[data-plugin-panel]')})`)
 }
 

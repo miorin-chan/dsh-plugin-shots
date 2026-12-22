@@ -2,6 +2,13 @@
 
 All notable changes to `@miorin/dsh-plugin-shots` will be documented in this file.
 
+## Unreleased
+
+- Add English text to the demo presets, inert demo plugin, plugin detail, rename, and new-session helpers.
+  `demoPresetFor(locale)`, `baselinePresetFor(locale)`, and `pluginsButtonFor(locale)` replace the Chinese-only constants,
+  and `newSessionButton(locale)` finds the New Session button in either language.
+- `clickControl` waits for a control to stop moving before it clicks.
+
 ## 0.1.1 — 2026-12-20
 
 - Resolve symlinks in the CLI entry guard so `npx @miorin/dsh-plugin-shots`
