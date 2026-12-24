@@ -42,7 +42,6 @@ export interface FixtureText {
   readonly renameTitle: string
   readonly sessionName: string
   readonly plugins: string
-  readonly installed: string
 }
 
 const texts: Record<ShotLocale, FixtureText> = {
@@ -59,7 +58,6 @@ const texts: Record<ShotLocale, FixtureText> = {
     renameTitle: '重命名会话',
     sessionName: '会话名称',
     plugins: '插件',
-    installed: '已安装',
   },
   en: {
     locale: 'en',
@@ -74,7 +72,6 @@ const texts: Record<ShotLocale, FixtureText> = {
     renameTitle: 'Rename session',
     sessionName: 'Session name',
     plugins: 'Plugins',
-    installed: 'Installed',
   },
 }
 
@@ -304,10 +301,14 @@ export async function openPlugins(page: Page, locale: ShotLocale = 'zh') {
 
 export async function openPackage(page: Page, name: string, locale: ShotLocale = 'zh') {
   await openPlugins(page, locale)
-  const detail = q(packageDetail(name))
-  if (await page.eval(`Boolean(${detail})`)) return
-  await clickControl(page, q(`[data-plugin-package="${name}"] button[aria-describedby], [data-plugin-package="${name}"] button[type="button"]:not([role="switch"])`), `details for ${name}`)
-  await page.waitFor(`Boolean(${detail})`)
+  // Narrow pages keep the details in the document while they show the list.
+  const shown = `Boolean((${q(packageDetail(name))})?.checkVisibility())`
+  if (await page.eval(shown)) return
+  // The page can open on a tab another plugin contributes. Only the native tab lists the packages.
+  const installed = pluginTab('installed')
+  if (await page.eval(`(${installed})?.getAttribute('aria-selected') === 'false'`)) await clickControl(page, installed, 'native plugins tab')
+  await clickControl(page, q(`[data-plugin-package="${name}"] button:not([role="switch"])`), `details for ${name}`)
+  await page.waitFor(shown)
 }
 
 // --- Appearance & shortcut helpers ---
@@ -333,30 +334,9 @@ export async function pressLetterShortcut(page: Page, shortcut: string, letter: 
   }
 }
 
-export async function openPluginDetail(page: Page, id: string, locale: ShotLocale = 'zh') {
-  const text = fixtureText(locale)
-  const name = `@miorin/dsh-${id}`
-  const card = `[data-plugin-package=${JSON.stringify(name)}]`
-  await click(page, byLabel(text.plugins, '[data-slot="sidebar"] button'), 'Plugins sidebar entry')
-  if (!await page.eval(`Boolean(${bySel(card)})`)) {
-    const installed = byText(text.installed, '[data-plugin-panel] [role="tab"]:not([aria-selected="true"])')
-    if (await page.eval(`Boolean(${installed})`)) await click(page, installed, 'Installed plugins tab')
-  }
-  const button = bySel(`${card} button[aria-describedby]`)
-  const center = await page.waitFor(`(() => {
-    const box = (${button})?.getBoundingClientRect()
-    return box && { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-  })()`) as { x: number, y: number }
-  const height = Number(await page.eval('innerHeight'))
-  if (center.y >= height - 28) {
-    await page.session.send('Input.dispatchMouseEvent', {
-      type: 'mouseWheel', x: center.x, y: height * 0.7, deltaX: 0, deltaY: center.y - height * 0.65,
-    })
-    await page.waitFor(`(${button})?.getBoundingClientRect().bottom < innerHeight - 10`)
-  }
-  await click(page, button, `details for ${name}`)
-  await page.waitFor(`Boolean(${bySel(`[data-plugin-detail=${JSON.stringify(name)}]`)})`)
-}
+/** `openPackage` for a workspace plugin named by its short id, such as `sidebar-brand`. */
+export const openPluginDetail = (page: Page, id: string, locale: ShotLocale = 'zh') =>
+  openPackage(page, `@miorin/dsh-${id}`, locale)
 
 export async function returnToConversation(page: Page, locale: ShotLocale = 'zh') {
   const text = fixtureText(locale)

@@ -10,8 +10,18 @@ export { sleep }
 interface Viewport {
   width: number
   height: number
+  /** Emulate a touch device. Defaults to `false`. */
   mobile?: boolean
+  /** Defaults to 2. */
   deviceScaleFactor?: number
+}
+
+/** Parameters of `Emulation.setDeviceMetricsOverride`. Chrome rejects the whole override when one is missing. */
+interface DeviceMetrics {
+  width: number
+  height: number
+  mobile: boolean
+  deviceScaleFactor: number
 }
 
 export interface OpenOptions {
@@ -29,6 +39,7 @@ type ClickOutcome = Point | 'not-found' | 'hidden'
 interface ScreenshotClip extends Point {
   width: number
   height: number
+  /** PNG pixels per CSS pixel, whatever device scale the page emulates. Defaults to 2. */
   scale?: number
 }
 
@@ -87,8 +98,11 @@ export async function open(url: string, { scheme, viewport }: OpenOptions = {}):
         await session.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] })
       }
       if (viewport !== undefined) {
-        await session.send('Emulation.setDeviceMetricsOverride', { deviceScaleFactor: 2, ...viewport })
-        if (viewport.mobile === true) await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+        const { width, height, mobile = false, deviceScaleFactor = 2 } = viewport
+        const metrics: DeviceMetrics = { width, height, mobile, deviceScaleFactor }
+        const { error } = await session.send('Emulation.setDeviceMetricsOverride', { ...metrics })
+        if (error !== undefined) throw new Error(`Chrome rejected the viewport: ${JSON.stringify(error)}`)
+        if (mobile) await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
       }
       await session.send('Page.navigate', { url })
       return session
@@ -189,7 +203,11 @@ export async function open(url: string, { scheme, viewport }: OpenOptions = {}):
       }
       try {
         const params: Record<string, unknown> = { format: 'png' }
-        if (clip !== undefined) params.clip = { ...clip, scale: clip.scale ?? 2 }
+        if (clip !== undefined) {
+          // Chrome multiplies the clip scale by the device scale the page is emulating at this moment.
+          const deviceScale = Number(await session.evaluate('devicePixelRatio'))
+          params.clip = { ...clip, scale: (clip.scale ?? 2) / deviceScale }
+        }
         if (omitBackground) params.omitBackground = true
         const { result } = await session.send('Page.captureScreenshot', params)
         if (typeof result !== 'object' || result === null || !('data' in result) || typeof result.data !== 'string') {

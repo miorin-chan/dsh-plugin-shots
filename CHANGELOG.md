@@ -2,6 +2,18 @@
 
 All notable changes to `@miorin/dsh-plugin-shots` will be documented in this file.
 
+## Unreleased
+
+- `openPackage` and `openPluginDetail` follow the plugin page of DSH 0.4,
+  which lists packages in the native "My plugins" tab and shows the details beside them.
+  The fixture text no longer has an `installed` entry.
+- `open` applies a `viewport` that omits `mobile`. Chrome used to reject the whole override without an error;
+  a rejected viewport now throws.
+- The shared `viewport` states the size every desktop screenshot was really taken at:
+  1440×813 at device scale 1, instead of the 1440×900 at scale 2 that never took effect.
+- `scale` in a `shot` clip counts PNG pixels per CSS pixel at any device scale, and `clipFor` always returns 2.
+  Screenshots from existing scripts keep their size.
+
 ## 0.1.2 — 2026-12-22
 
 - Use a clean rounded hairline card frame as the default screenshot stage and align stage corner radius

@@ -5,13 +5,19 @@ import type { Page } from './page.js'
 import { STAGE_RADIUS, stageSize, type StageComposer } from './stage.js'
 import type { Presentation, ShotViewport, Target, Theme } from './types.js'
 
-export const viewport: ShotViewport = { width: 1440, height: 900, deviceScaleFactor: 2 }
+/** The page area of a 1440×900 Chrome window, at which every desktop screenshot so far was taken. */
+export const viewport: ShotViewport = { width: 1440, height: 813, deviceScaleFactor: 1 }
+/** PNG pixels per CSS pixel. Independent of the emulated device scale, which only affects layout and media queries. */
+const OUTPUT_SCALE = 2
+/** Bounds desktop crops, padding included. Taller than `viewport` because some scenes resize the page up to 900 px. */
+const cropLimit: Size = { width: 1440, height: 900 }
 const canvas = { light: '#f2f3f5', dark: '#0d0d0f' }
 
-interface Rect { x: number, y: number, width: number, height: number }
+interface Size { width: number, height: number }
+interface Rect extends Size { x: number, y: number }
 interface Measured extends Rect { radius: number }
 
-export function clipFor(rect: Rect, padding: number, frame = viewport) {
+export function clipFor(rect: Rect, padding: number, frame: Size = cropLimit) {
   if (![rect.x, rect.y, rect.width, rect.height, padding].every(Number.isFinite)
     || rect.width <= 0 || rect.height <= 0 || padding < 0
     || rect.x < 0 || rect.y < 0 || rect.x + rect.width > frame.width || rect.y + rect.height > frame.height) {
@@ -21,7 +27,7 @@ export function clipFor(rect: Rect, padding: number, frame = viewport) {
   const y = Math.max(0, Math.floor(rect.y - padding))
   const right = Math.min(frame.width, Math.ceil(rect.x + rect.width + padding))
   const bottom = Math.min(frame.height, Math.ceil(rect.y + rect.height + padding))
-  return { x, y, width: right - x, height: bottom - y, scale: frame.mobile ? 1 : frame.deviceScaleFactor }
+  return { x, y, width: right - x, height: bottom - y, scale: OUTPUT_SCALE }
 }
 
 function isMeasured(value: unknown): value is Measured {
@@ -78,7 +84,7 @@ export interface CaptureOptions {
   stage?: StageComposer
 }
 
-export async function capture(page: Page, target: Target, theme: Theme, path: string, frame = viewport,
+export async function capture(page: Page, target: Target, theme: Theme, path: string, frame: Size = cropLimit,
   options: CaptureOptions = {}) {
   const presentation = options.presentation ?? 'plain'
   const temporary = presentation === 'stage'
@@ -113,15 +119,15 @@ export async function capture(page: Page, target: Target, theme: Theme, path: st
       }
     }
     const rawSize = pngSize(await readFile(raw))
-    assert.deepEqual(rawSize, { width: clip.width * frame.deviceScaleFactor, height: clip.height * frame.deviceScaleFactor },
-      'Chrome screenshot size must match the crop at the requested device scale')
+    assert.deepEqual(rawSize, { width: clip.width * clip.scale, height: clip.height * clip.scale },
+      'Chrome screenshot size must match the crop at the output scale')
     if (temporary) {
       if (options.stage === undefined) throw new Error('Stage presentation needs a StageComposer')
       const radius = padding === 0 && measured.radius > 0
         ? Math.max(STAGE_RADIUS, Math.round(measured.radius))
         : undefined
       await options.stage.compose(raw, path, {
-        theme, width: clip.width, height: clip.height, scale: frame.deviceScaleFactor, radius,
+        theme, width: clip.width, height: clip.height, scale: clip.scale, radius,
       })
     }
   } finally {
@@ -130,7 +136,7 @@ export async function capture(page: Page, target: Target, theme: Theme, path: st
   const buffer = await readFile(path)
   const size = pngSize(buffer)
   if (temporary) {
-    assert.deepEqual(size, stageSize(clip, frame.deviceScaleFactor),
+    assert.deepEqual(size, stageSize(clip, clip.scale),
       'Staged screenshot size must match the stage layout')
   }
   return { clip, size, witness: JSON.parse(witness) as unknown, sha256: createHash('sha256').update(buffer).digest('hex') }

@@ -2,10 +2,12 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { resolveChrome } from '../dist/cdp.js'
 import { inferId, inferPluginDir } from '../dist/discover.js'
 import { requestedCall } from '../dist/mock-llm.js'
 import {
@@ -15,6 +17,7 @@ import {
   displayWidth,
   fixtureText,
   loadTarget,
+  open,
   parseCliArgs,
   pilotLocales,
   pngSize,
@@ -242,9 +245,10 @@ test('locale helpers, clipping, PNG dimensions, pair checks, and redaction invar
   assert.throws(() => clipFor({ x: 1430, y: 10, width: 11, height: 20 }, 0), /fully inside/u)
   assert.throws(() => clipFor({ x: 10, y: 10, width: 0, height: 20 }, 0), /visible/u)
 
-  const mobile = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }
+  // The output scale does not follow the emulated device scale.
+  const mobile = { width: 390, height: 844, deviceScaleFactor: 3, mobile: true }
   assert.deepEqual(clipFor({ x: 0, y: 0, width: 390, height: 844 }, 0, mobile), {
-    x: 0, y: 0, width: 390, height: 844, scale: 1,
+    x: 0, y: 0, width: 390, height: 844, scale: 2,
   })
 
   assert.deepEqual(pngSize(PNG_A), { width: 1, height: 1 })
@@ -258,6 +262,42 @@ test('locale helpers, clipping, PNG dimensions, pair checks, and redaction invar
   assert.throws(() => assertPair(light, { ...dark, size: { width: 100, height: 80 } }), /differ in size/u)
 
   assert.equal(redact('http://127.0.0.1:5000/?token=fake-demo_13&lang=zh'), 'http://127.0.0.1:5000/?token=[redacted]&lang=zh')
+})
+
+/** Why this machine cannot drive Chrome, or `false`: sandboxes refuse the loopback port it debugs through. */
+async function chromeUnavailable(): Promise<string | false> {
+  try { resolveChrome() } catch { return 'Chrome is not installed' }
+  const server = createServer()
+  return new Promise(resolve => {
+    server.once('error', error => resolve(error.message))
+    server.listen(0, '127.0.0.1', () => server.close(() => resolve(false)))
+  })
+}
+
+test('viewports take effect without `mobile`, and clips keep their pixel size at every device scale', { skip: await chromeUnavailable() }, async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-shots-viewport-'))
+  const url = 'data:text/html,<meta name="viewport" content="width=device-width">'
+  try {
+    for (const mobile of [undefined, false, true]) {
+      const page = await open(url, { viewport: { width: 640, height: 480, mobile } })
+      try {
+        await page.waitFor(`document.readyState === 'complete' && Boolean(document.querySelector('meta'))`)
+        assert.deepEqual(await page.eval('[innerWidth, innerHeight, devicePixelRatio, navigator.maxTouchPoints > 0]'), [640, 480, 2, mobile === true])
+        const clip = { x: 0, y: 0, width: 100, height: 40 }
+        const size = async (scale?: number) => pngSize(await readFile(await page.shot(join(dir, 'clip.png'), { ...clip, scale })))
+        assert.deepEqual(await size(), { width: 200, height: 80 })
+        assert.deepEqual(await size(1), { width: 100, height: 40 })
+        // Scenes resize the page halfway through.
+        await page.session.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 480, deviceScaleFactor: 1, mobile: false })
+        assert.deepEqual(await size(), { width: 200, height: 80 })
+      } finally {
+        await page.close()
+      }
+    }
+    await assert.rejects(open(url, { viewport: { width: -1, height: 480 } }), /Chrome rejected the viewport/u)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 })
 
 test('mock LLM parser steps through !tool directives and ignores malformed JSON', () => {
