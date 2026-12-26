@@ -2,7 +2,7 @@
 
 All notable changes to `@miorin/dsh-plugin-shots` will be documented in this file.
 
-## Unreleased
+## 0.1.3 — 2026-12-26
 
 - `openPackage` and `openPluginDetail` follow the plugin page of DSH 0.4,
   which lists packages in the native "My plugins" tab and shows the details beside them.
