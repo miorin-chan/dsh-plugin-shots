@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { resolveChrome } from '../dist/cdp.js'
+import { Session, resolveChrome } from '../dist/cdp.js'
 import { inferId, inferPluginDir } from '../dist/discover.js'
 import { requestedCall } from '../dist/mock-llm.js'
 import {
@@ -308,6 +308,23 @@ test('mock LLM parser steps through !tool directives and ignores malformed JSON'
     { name: 'read_file', arguments: '{"path":"b.ts"}' },
   )
   assert.equal(requestedCall([user, { role: 'tool', content: 'ok' }, { role: 'tool', content: 'ok' }]), undefined)
+})
+
+test('Session rejects in-flight and new CDP commands once the socket closes', async () => {
+  class MockSocket extends EventTarget {
+    readyState: number = WebSocket.OPEN
+    send(_payload: string) {}
+    close() {
+      this.readyState = WebSocket.CLOSED
+      this.dispatchEvent(new Event('close'))
+    }
+  }
+  const socket = new MockSocket()
+  const session = new Session(socket as unknown as WebSocket)
+  const pending = session.send('Runtime.evaluate', { expression: '1' })
+  socket.close()
+  await assert.rejects(() => pending, /connection to Chrome closed/u)
+  await assert.rejects(() => session.send('Runtime.evaluate', { expression: '2' }), /connection to Chrome closed/u)
 })
 
 test('CLI executes when invoked through a bin symlink (e.g. npx / node_modules/.bin)', async () => {

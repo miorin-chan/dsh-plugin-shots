@@ -111,7 +111,7 @@ export async function openTarget(endpoint: string, url: string): Promise<string>
 export class Session {
   socket: WebSocket
   nextId = 0
-  pending = new Map<number, (response: CdpResponse) => void>()
+  pending = new Map<number, (answer: CdpResponse | Error) => void>()
   events: CdpEvent[] = []
 
   constructor(socket: WebSocket) {
@@ -127,6 +127,10 @@ export class Session {
         this.events.push(message)
       }
     })
+    socket.addEventListener('close', () => {
+      for (const settle of this.pending.values()) settle(connectionClosed())
+      this.pending.clear()
+    })
   }
 
   static async open(wsUrl: string): Promise<Session> {
@@ -139,9 +143,12 @@ export class Session {
   }
 
   send(method: string, params: Record<string, unknown> = {}): Promise<CdpResponse> {
+    if (this.socket.readyState !== WebSocket.OPEN) return Promise.reject(connectionClosed())
     const id = ++this.nextId
     this.socket.send(JSON.stringify({ id, method, params }))
-    return new Promise(resolve => this.pending.set(id, resolve))
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, answer => { answer instanceof Error ? reject(answer) : resolve(answer) })
+    })
   }
 
   async evaluate(expression: string): Promise<unknown> {
@@ -189,6 +196,8 @@ export class Session {
     this.socket.close()
   }
 }
+
+const connectionClosed = () => new Error('the connection to Chrome closed: the tab is gone, or an answer was over 4 MiB')
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
