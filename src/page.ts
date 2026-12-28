@@ -10,7 +10,7 @@ export { sleep }
 interface Viewport {
   width: number
   height: number
-  /** Emulate a touch device. Defaults to `false`. */
+  /** Emulate a phone: touch input and a phone's user agent. Defaults to `false`. */
   mobile?: boolean
   /** Defaults to 2. */
   deviceScaleFactor?: number
@@ -85,6 +85,16 @@ export const bySel = (selector: string) =>
 export const rowOf = (prefix: string) =>
   `[...document.querySelectorAll('[data-row-key]')].find(r => r.getAttribute('data-row-key').startsWith(${JSON.stringify(prefix)})) ?? null`
 
+/** Pages that look for a phone read the browser's identity, not the size of its window. */
+async function identifyAsPhone(session: Session): Promise<void> {
+  const userAgent = String(await session.evaluate('navigator.userAgent'))
+    .replace(/\([^)]*\)/u, '(Linux; Android 10; K)').replace(' Safari/', ' Mobile Safari/')
+  await session.send('Emulation.setUserAgentOverride', {
+    userAgent, platform: 'Linux armv81',
+    userAgentMetadata: { platform: 'Android', platformVersion: '10', architecture: '', model: 'K', mobile: true },
+  })
+}
+
 /** Open `url` in a fresh headless Chrome instance and return one page driver. */
 export async function open(url: string, { scheme, viewport }: OpenOptions = {}): Promise<Page> {
   const chrome = resolveChrome()
@@ -102,7 +112,10 @@ export async function open(url: string, { scheme, viewport }: OpenOptions = {}):
         const metrics: DeviceMetrics = { width, height, mobile, deviceScaleFactor }
         const { error } = await session.send('Emulation.setDeviceMetricsOverride', { ...metrics })
         if (error !== undefined) throw new Error(`Chrome rejected the viewport: ${JSON.stringify(error)}`)
-        if (mobile) await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+        if (mobile) {
+          await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+          await identifyAsPhone(session)
+        }
       }
       await session.send('Page.navigate', { url })
       return session

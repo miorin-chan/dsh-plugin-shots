@@ -283,6 +283,7 @@ test('viewports take effect without `mobile`, and clips keep their pixel size at
       try {
         await page.waitFor(`document.readyState === 'complete' && Boolean(document.querySelector('meta'))`)
         assert.deepEqual(await page.eval('[innerWidth, innerHeight, devicePixelRatio, navigator.maxTouchPoints > 0]'), [640, 480, 2, mobile === true])
+        assert.equal(await page.eval('/Android.+Mobile/.test(navigator.userAgent)'), mobile === true, 'plugins made for phones tell them by the user agent')
         const clip = { x: 0, y: 0, width: 100, height: 40 }
         const size = async (scale?: number) => pngSize(await readFile(await page.shot(join(dir, 'clip.png'), { ...clip, scale })))
         assert.deepEqual(await size(), { width: 200, height: 80 })
