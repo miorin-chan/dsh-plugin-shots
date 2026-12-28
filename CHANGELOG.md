@@ -2,6 +2,10 @@
 
 All notable changes to `@miorin/dsh-plugin-shots` will be documented in this file.
 
+## 0.1.4 — 2026-12-28
+
+- Use a phone user agent for mobile screenshots and reject pending CDP commands when Chrome disconnects.
+
 ## 0.1.3 — 2026-12-26
 
 - `openPackage` and `openPluginDetail` follow the plugin page of DSH 0.4,
