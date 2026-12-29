@@ -38,7 +38,12 @@ function textOf(content: unknown): string {
 
 /** The next pending `!tool` directive of the latest user message. */
 export function requestedCall(messages: readonly ModelMessage[]): ToolDirective | undefined {
-  const lastUser = messages.findLastIndex(message => message.role === 'user')
+  // DSH sends its trailing system reminders as separate user-role messages.
+  const lastUser = messages.findLastIndex(message => {
+    if (message.role !== 'user') return false
+    const text = textOf(message.content).trim()
+    return !(text.startsWith('<system-reminder>') && text.endsWith('</system-reminder>'))
+  })
   if (lastUser === -1) return undefined
   const directives: ToolDirective[] = []
   for (const match of textOf(messages[lastUser].content).matchAll(/!tool\s+([A-Za-z0-9_]+)\s+(\{[^\n]*\})\s*$/gm)) {

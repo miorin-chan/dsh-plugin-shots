@@ -326,6 +326,14 @@ test('mock LLM parser steps through !tool directives and ignores malformed JSON'
   assert.equal(requestedCall([user, { role: 'tool', content: 'ok' }, { role: 'tool', content: 'ok' }]), undefined)
 })
 
+test('mock tool calls skip DSH reminders but never cross a later user prompt', () => {
+  const user = { role: 'user', content: '!tool suggest_next_actions {}' }
+  const reminder = { role: 'user', content: [{ text: '<system-reminder>\n!tool ignored {}\n</system-reminder>' }] }
+  assert.deepEqual(requestedCall([user, reminder, reminder]), { name: 'suggest_next_actions', arguments: '{}' })
+  assert.equal(requestedCall([user, reminder, { role: 'tool', content: 'done' }, reminder]), undefined)
+  assert.equal(requestedCall([user, { role: 'user', content: 'Next turn' }, reminder]), undefined)
+})
+
 test('Session rejects in-flight and new CDP commands once the socket closes', async () => {
   class MockSocket extends EventTarget {
     readyState: number = WebSocket.OPEN
