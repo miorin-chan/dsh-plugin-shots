@@ -230,6 +230,18 @@ function spawnDshWeb(home: string, port: number, cwd: string) {
   }
 }
 
+export function formatYamlModelName(modelName: string): string {
+  return modelName === 'Fixture model' ? 'Fixture model' : JSON.stringify(modelName)
+}
+
+export function validateModelName(modelName: string | undefined): string {
+  if (modelName === undefined) return 'Fixture model'
+  if (modelName.trim() === '' || /[\r\n]/u.test(modelName)) {
+    throw new Error('modelName must be a non-empty single-line string')
+  }
+  return modelName.trim()
+}
+
 export async function withEnvironment<T>(
   fixture: { home: string, workspace: string, pluginDir?: string },
   pilot: Partial<Pilot>,
@@ -242,10 +254,12 @@ export async function withEnvironment<T>(
   const context = sceneContext(locale)
   const text = fixtureText(locale)
   const output = typeof pilot.model === 'function' ? pilot.model(context) : pilot.model
+  const modelName = validateModelName(output?.modelName)
   const model = await startMockLlm({
     title: output?.title ?? text.title,
     reply: output?.reply ?? text.reply,
     replyDelayMs: output?.replyDelayMs ?? 0,
+    turns: output?.turns,
   })
   try {
     const patch = join(safeHome, 'profiles/web/cordis.patch.yml')
@@ -275,7 +289,7 @@ export async function withEnvironment<T>(
         baseURL: ${model.url}
         models:
           - id: mock/fixture
-            name: Fixture model
+            name: ${formatYamlModelName(modelName)}
             contextWindow: 128000
             maxTokens: 4096
             input: [text]

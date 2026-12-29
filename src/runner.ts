@@ -25,6 +25,7 @@ import { byText } from '@miorin/vitrine-shots'
 import {
   pilotLocales,
   sceneContext,
+  selectScenes,
   shotFileName,
   themes as allThemes,
   workspaceName,
@@ -90,7 +91,7 @@ async function takePilotScenes(
   await page.waitFor(`getComputedStyle(document.documentElement).colorScheme === ${JSON.stringify(theme)}`)
   const context = sceneContext(locale)
   const records: ShotRecord[] = []
-  for (const scene of pilot.scenes.filter(item => options.scene === undefined || item.id === options.scene)) {
+  for (const scene of selectScenes(pilot, options.scene)) {
     const file = shotFileName(scene.id, theme, locale)
     try {
       const target = await scene.capture(page, context)
@@ -150,6 +151,13 @@ export async function runShots(options: RunOptions): Promise<RunSummary> {
       }
       if (options.scene !== undefined && !target.pilot.scenes.some(scene => scene.id === options.scene)) {
         if (loaded.length === 1) throw new Error(`Unknown scene ${options.scene} in ${target.id}`)
+        continue
+      }
+      if (options.scene === undefined && selectScenes(target.pilot, undefined).length === 0) {
+        if (loaded.length === 1) {
+          throw new Error(`${target.id} has only explicit scenes (${target.pilot.scenes.map(s => s.id).join(', ')}); pass --scene <id>`)
+        }
+        console.log(`Skipping ${target.id} (explicit scenes only)`)
         continue
       }
       active.push({ target, locales: options.locale === undefined ? supported : [options.locale] })
@@ -236,6 +244,7 @@ export async function runShots(options: RunOptions): Promise<RunSummary> {
           outDir: target.outDir,
           themes: selectedThemes,
           locales,
+          locale: options.locale,
           scene: options.scene,
           presentation: options.presentation,
           prebuilt: options.prebuilt === true,

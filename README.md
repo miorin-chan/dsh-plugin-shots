@@ -75,6 +75,15 @@ const pilot: Pilot = {
 export default pilot
 ```
 
+### Explicit scenes, scripted turns, and full-window helpers
+
+- Set `explicit: true` on a `Scene` (such as a showcase `window` scene) to skip it during default runs and `--write`;
+  it runs only when `--scene <id>` is passed, and `--list` appends `*` to its id.
+- Pass `model: { modelName, turns }` on a `Pilot` to drive natural-language prompts through scripted tool calls
+  without exposing raw `!tool` directives in chat bubbles.
+- Use `WINDOW_VIEWPORT` (`1280×720`), `setWindowViewport(page)`, and `windowTarget(witness)`
+  for uniform full-window frames (`2560×1440` at `@2x`, `width="800"` in Markdown).
+
 ### Custom runner (escape hatch)
 
 For bespoke capture flows, default-export an async function `(ctx: CustomShotContext) => ...`.

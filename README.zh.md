@@ -73,6 +73,16 @@ const pilot: Pilot = {
 export default pilot
 ```
 
+### 显式场景、预设工具轮次与全窗口辅助函数
+
+- 在 `Scene` 上标记 `explicit: true`（例如仅供总项目首页使用的 `window` 全景场景）后，
+  默认运行与 `--write` 会跳过它；只有显式传入 `--scene <id>` 才会执行，`--list` 也会在其场景名后附加 `*` 提示。
+- 在 `Pilot.model` 中设置 `modelName` 与 `turns`（`ScriptedTurn[]`），可用自然语言提示触发预设工具调用，
+  避免在全窗口对话气泡中露出 `!tool` 指令。
+- 使用 `WINDOW_VIEWPORT`（`1280×720`）、
+  `setWindowViewport(page)` 与 `windowTarget(witness)` 输出统一尺寸的全窗口截图（`@2x` 为 `2560×1440`，
+  Markdown 中统一 `width="800"`）。
+
 ### 自定义函数（逃生口）
 
 需要特殊拍摄流程时，直接默认导出一个异步函数 `(ctx: CustomShotContext) => ...`：向 `ctx.outputDir` 写入 PNG，

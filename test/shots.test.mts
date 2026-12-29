@@ -11,15 +11,22 @@ import { requestedCall } from '../dist/mock-llm.js'
 import {
   discoverScripts,
   fixtureText,
+  formatYamlModelName,
   loadTarget,
   muteDisposableWebSounds,
   parseCliArgs,
   pilotLocales,
   redact,
+  resolveMockTurn,
   runShots,
+  selectScenes,
   sessionProjectKey,
   shotFileName,
   STAGE_RADIUS,
+  validateModelName,
+  validateScriptedTurns,
+  WINDOW_VIEWPORT,
+  windowTarget,
   workspaceName,
 } from '../dist/index.js'
 
@@ -299,4 +306,105 @@ test('muteDisposableWebSounds mutes only installed bundles, preserves explicit o
   } finally {
     await rm(root, { recursive: true, force: true })
   }
+})
+
+test('explicit scenes are omitted by default, selected with --scene, and rejected when a single target has none runnable', async () => {
+  const pilot = {
+    scenes: [
+      { id: 'main', async capture() { return windowTarget('main') } },
+      { id: 'window', explicit: true, async capture() { return windowTarget('window') } },
+    ],
+  }
+  assert.deepEqual(selectScenes(pilot).map(s => s.id), ['main'])
+  assert.deepEqual(selectScenes(pilot, 'window').map(s => s.id), ['window'])
+  assert.deepEqual(selectScenes(pilot, 'missing').map(s => s.id), [])
+
+  const root = await mkdtemp(join(tmpdir(), 'dsh-shots-explicit-'))
+  try {
+    const onlyExplicit = join(root, 'plugins/dsh-only-explicit')
+    const mixed = join(root, 'plugins/dsh-mixed')
+    await mkdir(join(onlyExplicit, 'scripts'), { recursive: true })
+    await mkdir(join(mixed, 'scripts'), { recursive: true })
+    await writeFile(join(onlyExplicit, 'scripts/shots.mts'), [
+      "import { windowTarget, type Pilot } from '@miorin/dsh-plugin-shots'",
+      'export default {',
+      "  scenes: [{ id: 'window', explicit: true, async capture() { return windowTarget(true) } }],",
+      '} satisfies Pilot',
+    ].join('\n'))
+    await assert.rejects(
+      () => runShots({ targets: ['plugins/dsh-only-explicit'], cwd: root }),
+      /only explicit scenes \(window\); pass --scene <id>/u,
+    )
+
+    // In multi-target default runs, explicit-only pilots are skipped without aborting other targets.
+    const out = join(root, 'out')
+    await writeFile(join(mixed, 'scripts/shots.mts'), [
+      "import { writeFile } from 'node:fs/promises'",
+      "import { join } from 'node:path'",
+      "import type { CustomShotContext } from '@miorin/dsh-plugin-shots'",
+      `const png = Buffer.from(${JSON.stringify(PNG_A.toString('base64'))}, 'base64')`,
+      'export default async function run(ctx: CustomShotContext) {',
+      "  await writeFile(join(ctx.outputDir, 'ok-light.png'), png)",
+      "  await writeFile(join(ctx.outputDir, 'ok-dark.png'), png)",
+      '  assertLocale(ctx.locale)',
+      '}',
+      "function assertLocale(locale: unknown) { if (locale !== undefined) throw new Error('expected undefined locale') }",
+    ].join('\n'))
+    const summary = await runShots({ targets: ['plugins/*/scripts/shots.mts'], cwd: root, out })
+    assert.deepEqual(summary.targets.map(t => t.id), ['mixed'])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('scripted turns resolve multi-step calls, honor !tool precedence, validate inputs, and expose window helpers', () => {
+  const turns = [
+    {
+      match: 'release docs',
+      toolCalls: [
+        { name: 'read', arguments: '{"file_path":"a.md"}' },
+        { name: 'edit', arguments: '{"file_path":"a.md","old_string":"x","new_string":"y"}' },
+      ],
+      reply: 'Updated release docs.',
+    },
+    {
+      reply: 'Fallback scripted reply.',
+    },
+  ]
+  assert.doesNotThrow(() => validateScriptedTurns(turns))
+  const firstPrompt = [{ role: 'user', content: 'Review the release docs please.' }]
+  assert.deepEqual(resolveMockTurn(firstPrompt, turns, 'default'), {
+    call: { name: 'read', arguments: '{"file_path":"a.md"}' },
+    reply: 'Updated release docs.',
+  })
+  assert.deepEqual(resolveMockTurn([...firstPrompt, { role: 'tool', content: 'ok' }], turns, 'default'), {
+    call: { name: 'edit', arguments: '{"file_path":"a.md","old_string":"x","new_string":"y"}' },
+    reply: 'Updated release docs.',
+  })
+  assert.deepEqual(
+    resolveMockTurn([...firstPrompt, { role: 'tool', content: 'ok' }, { role: 'tool', content: 'ok' }], turns, 'default'),
+    { call: undefined, reply: 'Updated release docs.' },
+  )
+  assert.deepEqual(
+    resolveMockTurn([{ role: 'user', content: 'Something else' }], turns, 'default'),
+    { call: undefined, reply: 'Fallback scripted reply.' },
+  )
+  assert.deepEqual(
+    resolveMockTurn([{ role: 'user', content: 'release docs\n!tool read {"file_path":"b.md"}' }], turns, 'default'),
+    { call: { name: 'read', arguments: '{"file_path":"b.md"}' }, reply: 'default' },
+  )
+
+  assert.throws(() => validateScriptedTurns([{ toolCalls: [{ name: 'bad-name', arguments: '{}' }] }]), /Invalid scripted tool directive name/u)
+  assert.throws(() => validateScriptedTurns([{ toolCalls: [{ name: 'read', arguments: '{oops' }] }]), /Invalid scripted tool directive JSON/u)
+  assert.throws(() => validateScriptedTurns([{ toolCalls: [{ name: 'read', arguments: '[]' }] }]), /expected a JSON object/u)
+
+  assert.equal(validateModelName(undefined), 'Fixture model')
+  assert.equal(validateModelName(' DeepSeek '), 'DeepSeek')
+  assert.equal(formatYamlModelName('Fixture model'), 'Fixture model')
+  assert.equal(formatYamlModelName('DeepSeek'), '"DeepSeek"')
+  assert.throws(() => validateModelName('   '), /non-empty single-line string/u)
+  assert.throws(() => validateModelName('Deep\nSeek'), /non-empty single-line string/u)
+
+  assert.deepEqual(WINDOW_VIEWPORT, { width: 1280, height: 720, deviceScaleFactor: 1 })
+  assert.deepEqual(windowTarget({ ok: true }), { finder: 'document.documentElement', padding: 0, witness: { ok: true } })
 })

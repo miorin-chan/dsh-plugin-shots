@@ -12,10 +12,20 @@ export interface ToolDirective {
   arguments: string
 }
 
+export interface ScriptedTurn {
+  /** Substring matched against the latest user message; omit to match any user message without `!tool` directives. */
+  readonly match?: string
+  /** Tool calls executed in order before the final assistant reply of this turn. */
+  readonly toolCalls?: readonly ToolDirective[]
+  /** Final assistant reply for this turn (falls back to `MockLlmOptions.reply`). */
+  readonly reply?: string
+}
+
 export interface MockLlmOptions {
   reply?: string
   title?: string
   replyDelayMs?: number
+  turns?: readonly ScriptedTurn[]
 }
 
 export interface MockLlmServer {
@@ -36,24 +46,72 @@ function textOf(content: unknown): string {
   return content.map((part: unknown) => isRecord(part) && typeof part.text === 'string' ? part.text : '').join('')
 }
 
-/** The next pending `!tool` directive of the latest user message. */
-export function requestedCall(messages: readonly ModelMessage[]): ToolDirective | undefined {
+const TOOL_DIRECTIVE_RE = /!tool\s+([A-Za-z0-9_]+)\s+(\{[^\n]*\})\s*$/gm
+
+function lastUserMessage(messages: readonly ModelMessage[]): { readonly index: number; readonly text: string } | undefined {
   // DSH sends its trailing system reminders as separate user-role messages.
-  const lastUser = messages.findLastIndex(message => {
+  const index = messages.findLastIndex(message => {
     if (message.role !== 'user') return false
     const text = textOf(message.content).trim()
     return !(text.startsWith('<system-reminder>') && text.endsWith('</system-reminder>'))
   })
-  if (lastUser === -1) return undefined
+  if (index === -1) return undefined
+  return { index, text: textOf(messages[index].content) }
+}
+
+/** Validate scripted tool directives before binding the mock server. */
+export function validateScriptedTurns(turns: readonly ScriptedTurn[] | undefined): void {
+  if (turns === undefined) return
+  for (const [turnIndex, turn] of turns.entries()) {
+    for (const [callIndex, directive] of (turn.toolCalls ?? []).entries()) {
+      if (directive.name.trim() === '' || !/^[A-Za-z0-9_]+$/u.test(directive.name)) {
+        throw new Error(`Invalid scripted tool directive name at turn ${turnIndex} call ${callIndex}: ${JSON.stringify(directive.name)}`)
+      }
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(directive.arguments)
+      } catch (error) {
+        throw new Error(
+          `Invalid scripted tool directive JSON at turn ${turnIndex} call ${callIndex} (${directive.name}): ${error instanceof Error ? error.message : String(error)}`,
+        )
+      }
+      if (!isRecord(parsed)) {
+        throw new Error(`Invalid scripted tool directive arguments at turn ${turnIndex} call ${callIndex} (${directive.name}): expected a JSON object`)
+      }
+    }
+  }
+}
+
+/** The next pending `!tool` directive of the latest user message. */
+export function requestedCall(messages: readonly ModelMessage[]): ToolDirective | undefined {
+  const user = lastUserMessage(messages)
+  if (user === undefined) return undefined
   const directives: ToolDirective[] = []
-  for (const match of textOf(messages[lastUser].content).matchAll(/!tool\s+([A-Za-z0-9_]+)\s+(\{[^\n]*\})\s*$/gm)) {
+  for (const match of user.text.matchAll(TOOL_DIRECTIVE_RE)) {
     try {
       JSON.parse(match[2])
       directives.push({ name: match[1], arguments: match[2] })
     } catch {}
   }
-  const completed = messages.slice(lastUser + 1).filter(message => message.role === 'tool').length
+  const completed = messages.slice(user.index + 1).filter(message => message.role === 'tool').length
   return directives[completed]
+}
+
+/** Resolve the next tool call and final reply for the latest user message. */
+export function resolveMockTurn(
+  messages: readonly ModelMessage[],
+  turns: readonly ScriptedTurn[] = [],
+  fallbackReply = '',
+): { readonly call?: ToolDirective; readonly reply: string } {
+  const user = lastUserMessage(messages)
+  if (user === undefined) return { reply: fallbackReply }
+  if (/!tool\s+[A-Za-z0-9_]+\s+\{[^\n]*\}\s*$/mu.test(user.text)) {
+    return { call: requestedCall(messages), reply: fallbackReply }
+  }
+  const turn = turns.find(candidate => candidate.match === undefined || user.text.includes(candidate.match))
+  if (turn === undefined) return { reply: fallbackReply }
+  const completed = messages.slice(user.index + 1).filter(message => message.role === 'tool').length
+  return { call: turn.toolCalls?.[completed], reply: turn.reply ?? fallbackReply }
 }
 
 /** Start a loopback OpenAI-compatible mock server on an OS-assigned port. */
@@ -64,6 +122,7 @@ export async function startMockLlm(options: MockLlmOptions = {}): Promise<MockLl
   if (!Number.isSafeInteger(replyDelayMs) || replyDelayMs < 0 || replyDelayMs > 60_000) {
     throw new Error('replyDelayMs must be an integer from 0 to 60000')
   }
+  validateScriptedTurns(options.turns)
 
   const server = createServer((request, response) => {
     let body = ''
@@ -92,10 +151,10 @@ export async function startMockLlm(options: MockLlmOptions = {}): Promise<MockLl
       const includeUsage = isRecord(input.stream_options) && input.stream_options.include_usage === true
       const wantsTitle = tools.length === 0 && messages.some(message =>
         ['system', 'developer'].includes(message.role) && /title/i.test(textOf(message.content)))
-      const text = wantsTitle ? title : reply
+      const resolved = resolveMockTurn(messages, options.turns, reply)
+      const text = wantsTitle ? title : resolved.reply
       const offered = new Set(tools)
-      const directive = requestedCall(messages)
-      const call = directive !== undefined && offered.has(directive.name) ? directive : undefined
+      const call = resolved.call !== undefined && offered.has(resolved.call.name) ? resolved.call : undefined
       const model = typeof input.model === 'string' ? input.model : 'mock/fixture'
       const id = `chatcmpl-fixture-${Date.now().toString(36)}`
       const usage = { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 }

@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process'
 import { appendFile, mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
-import { byLabel, bySel, byText, type Page } from '@miorin/vitrine-shots'
+import { byLabel, bySel, byText, type Page, type ShotSize, type ShotViewport, type Target } from '@miorin/vitrine-shots'
 import type { SeedFixture, ShotLocale } from './types.js'
 
 const execute = promisify(execFile)
@@ -269,6 +269,23 @@ export async function addBundle(home: string, spec: string) {
   await execute('dsh', ['plugin', '--profile', 'web', 'add', spec], {
     env: { ...process.env, DSH_HOME: home }, timeout: 45_000,
   })
+}
+
+export const WINDOW_VIEWPORT: ShotViewport = Object.freeze({ width: 1280, height: 720, deviceScaleFactor: 1 })
+
+/** Resize the emulated Chrome viewport to a uniform full-window frame (defaults to 1280×720). */
+export async function setWindowViewport(page: Page, size: ShotSize = WINDOW_VIEWPORT): Promise<void> {
+  await page.session.send('Emulation.setDeviceMetricsOverride', {
+    width: size.width,
+    height: size.height,
+    deviceScaleFactor: 1,
+    mobile: false,
+  })
+}
+
+/** Capture target covering the full DSH document viewport without padding or isolation. */
+export function windowTarget(witness: unknown): Target {
+  return { finder: 'document.documentElement', padding: 0, witness }
 }
 
 export function addLocalPlugin(home: string, pluginPath: string) {

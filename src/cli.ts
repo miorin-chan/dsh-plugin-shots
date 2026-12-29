@@ -99,7 +99,7 @@ export async function runCli(args: readonly string[], cwd = process.cwd()): Prom
       const target = await loadTarget(script)
       const rel = relative(cwd, script) || script
       if (target.kind === 'pilot') {
-        console.log(`${target.id}\t${rel}\t${target.pilot.scenes.map(s => s.id).join(',')}\t${pilotLocales(target.pilot).join(',')}`)
+        console.log(`${target.id}\t${rel}\t${target.pilot.scenes.map(s => s.explicit ? `${s.id}*` : s.id).join(',')}\t${pilotLocales(target.pilot).join(',')}`)
       } else {
         console.log(`${target.id}\t${rel}\tcustom`)
       }

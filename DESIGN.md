@@ -23,6 +23,7 @@ DeepSeek Harness 插件展示图应来自真实运行的 DSH Web 界面，并同
 | 一次性隔离 `DSH_HOME`、内置回环模拟模型、DSH 界面选择器与会话夹具 | 修改 DSH 本体、触碰真实 `~/.dsh` 或伪造插件 DOM |
 | 复用并重导出 `@miorin/vitrine-shots` 的 headless Chrome CDP 驱动、背景隔离、圆角细描边卡片合成与明暗同源校验 | 在本包内重复维护与宿主无关的 CDP、卡片合成或暂存实现 |
 | 两种脚本形态：标准声明式 `Pilot` 对象与自定义函数 `run(ctx)` 逃生口 | 强制所有插件采用单一僵化拍摄流程 |
+| 显式场景隔离（`Scene.explicit`）、自然对话预设工具轮次（`PilotModel.turns` / `modelName`）与 `1280×720` 全窗口辅助函数（`WINDOW_VIEWPORT` / `setWindowViewport` / `windowTarget`） | 默认运行自动产出全景图并污染单仓截图目录或 npm 包 |
 | 约定文件与 glob 发现、默认原子落盘至候选目录，以及 `--write` 原地回写各插件截图目录 | 自动解析或正则改写各仓库 README Markdown |
 
 ## 约定与用法边界
@@ -34,6 +35,8 @@ DeepSeek Harness 插件展示图应来自真实运行的 DSH Web 界面，并同
   失败不留下半套图或脏工作区。
 - 一次性 Web 环境默认将已安装的 `@miorin/dsh-session-sounds` 全部场景静音，避免自动化运行在宿主机播放提示音；
   需要验证播放时设置 `allowSounds: true` 绕过。
+- 标记 `explicit: true` 的场景（如面向总项目主页的 `window` 全窗口全景图）默认在常规运行与 `--write` 中跳过，
+  仅在显式传入 `--scene <id>` 时执行；`--list` 会为其追加 `*` 后缀提示。
 
 ## 成功标准
 

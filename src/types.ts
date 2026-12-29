@@ -1,8 +1,9 @@
 import type { assertPair, capture, open, Presentation, ShotClip, ShotSize, ShotViewport, StageComposer, Target, Theme, VitrineShotRecord } from '@miorin/vitrine-shots'
 import type { prepare, withEnvironment } from './dsh.js'
+import type { ScriptedTurn, ToolDirective } from './mock-llm.js'
 
 export { presentations, themes } from '@miorin/vitrine-shots'
-export type { Presentation, ShotClip, ShotSize, ShotViewport, Target, Theme, VitrineShotRecord }
+export type { Presentation, ScriptedTurn, ShotClip, ShotSize, ShotViewport, Target, Theme, ToolDirective, VitrineShotRecord }
 
 export const shotLocales = ['zh', 'en'] as const
 export type ShotLocale = (typeof shotLocales)[number]
@@ -15,6 +16,8 @@ export interface SceneContext {
 
 export interface Scene {
   id: string
+  /** Skip during default runs unless requested explicitly via `--scene <id>`. */
+  explicit?: boolean
   capture(page: import('@miorin/vitrine-shots').Page, context: SceneContext): Promise<Target>
 }
 
@@ -28,6 +31,8 @@ export interface PilotModel {
   replyDelayMs?: number
   reply?: string
   title?: string
+  modelName?: string
+  turns?: readonly ScriptedTurn[]
 }
 
 export interface Pilot {
@@ -71,6 +76,8 @@ export interface CustomShotContext {
   readonly outDir: string
   readonly themes: readonly Theme[]
   readonly locales: readonly ShotLocale[]
+  /** Explicit CLI `--locale` filter, or `undefined` when omitted. */
+  readonly locale?: ShotLocale
   readonly scene?: string
   readonly presentation?: Presentation
   readonly prebuilt: boolean
@@ -95,6 +102,13 @@ export function sceneContext(locale: ShotLocale): SceneContext {
 
 export function pilotLocales(pilot: Pick<Pilot, 'locales'>): readonly ShotLocale[] {
   return pilot.locales ?? [defaultLocale]
+}
+
+/** Select scenes for a run: omit `explicit` scenes unless a specific id is requested. */
+export function selectScenes(pilot: Pick<Pilot, 'scenes'>, requestedScene?: string): readonly Scene[] {
+  return requestedScene === undefined
+    ? pilot.scenes.filter(scene => !scene.explicit)
+    : pilot.scenes.filter(scene => scene.id === requestedScene)
 }
 
 /** Keep the disposable workspace name in the same language as the interface. */

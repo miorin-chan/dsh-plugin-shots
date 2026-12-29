@@ -60,7 +60,8 @@ export { parseCliArgs, runCli } from './cli.js'
 export type { CliSelection } from './cli.js'
 export { discoverScripts, loadTarget } from './discover.js'
 export type { DiscoveredTarget } from './discover.js'
-export { muteDisposableWebSounds, prepare, redact, withEnvironment } from './dsh.js'
+export { formatYamlModelName, muteDisposableWebSounds, prepare, redact, validateModelName, withEnvironment } from './dsh.js'
+export { resolveMockTurn, validateScriptedTurns } from './mock-llm.js'
 export {
   activityFixtureItems,
   addActivityFixture,
@@ -102,14 +103,17 @@ export {
   sendMessage,
   sessionProjectKey,
   sessionRow,
+  setWindowViewport,
   startDemoConversation,
   typeDraft,
   typeMessage,
+  WINDOW_VIEWPORT,
+  windowTarget,
   writeInertBundle,
 } from './fixtures.js'
 export { runShots } from './runner.js'
 export type { RunOptions, RunSummary, TargetRunSummary } from './runner.js'
-export { pilotLocales, shotFileName, shotLocales, workspaceName } from './types.js'
+export { pilotLocales, selectScenes, shotFileName, shotLocales, workspaceName } from './types.js'
 export type {
   CustomShotContext,
   CustomShotResult,
@@ -118,7 +122,9 @@ export type {
   PilotModel,
   Scene,
   SceneContext,
+  ScriptedTurn,
   SeedFixture,
   ShotLocale,
   ShotModule,
+  ToolDirective,
 } from './types.js'
