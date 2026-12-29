@@ -51,7 +51,8 @@ CLI 加载脚本时会自动解析 `@miorin/dsh-plugin-shots` 与 `@miorin/vitri
 ### 标准 `Pilot`（默认）
 
 默认导出 `Pilot` 对象即可，`id` 与 `pluginDir` 自动按脚本位置推断；中文图命名为 `<scene>-<theme>.png`，
-英文图命名为 `<scene>-en-<theme>.png`：
+英文图命名为 `<scene>-en-<theme>.png`：一次性环境默认将已安装的 `@miorin/dsh-session-sounds` 全部场景静音，
+如需验证宿主机播放，在 `Pilot`（或传给 `withEnvironment` 的配置）中设置 `allowSounds: true`。
 
 ```ts
 import { openPackage, q, type Pilot } from '@miorin/dsh-plugin-shots'

@@ -60,7 +60,7 @@ export { parseCliArgs, runCli } from './cli.js'
 export type { CliSelection } from './cli.js'
 export { discoverScripts, loadTarget } from './discover.js'
 export type { DiscoveredTarget } from './discover.js'
-export { prepare, redact, withEnvironment } from './dsh.js'
+export { muteDisposableWebSounds, prepare, redact, withEnvironment } from './dsh.js'
 export {
   activityFixtureItems,
   addActivityFixture,

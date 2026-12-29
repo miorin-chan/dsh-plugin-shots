@@ -53,6 +53,8 @@ in the plugin's own `node_modules`.
 
 Default-export a `Pilot` object. `id` and `pluginDir` are inferred automatically from the script path;
 Chinese files are named `<scene>-<theme>.png` and English files `<scene>-en-<theme>.png`.
+Disposable environments mute installed `@miorin/dsh-session-sounds` across all scenes by default
+unless `allowSounds: true` is set on the `Pilot` or passed to `withEnvironment`.
 
 ```ts
 import { openPackage, q, type Pilot } from '@miorin/dsh-plugin-shots'

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -12,6 +12,7 @@ import {
   discoverScripts,
   fixtureText,
   loadTarget,
+  muteDisposableWebSounds,
   parseCliArgs,
   pilotLocales,
   redact,
@@ -245,5 +246,57 @@ test('CLI executes when invoked through a bin symlink (e.g. npx / node_modules/.
     assert.match(stdout, /^Usage: dsh-plugin-shots/u)
   } finally {
     await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('muteDisposableWebSounds mutes only installed bundles, preserves explicit overrides, and refuses real profiles', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-shots-mute-'))
+  try {
+    const profileDir = join(root, 'profiles', 'web')
+    const manifestPath = join(profileDir, 'package.json')
+    const patchPath = join(profileDir, 'cordis.patch.yml')
+    await mkdir(profileDir, { recursive: true })
+
+    // Absent package.json: no-op without creating cordis.patch.yml
+    assert.equal(muteDisposableWebSounds(root), false)
+    assert.equal(existsSync(patchPath), false)
+
+    // Bundle not installed: no-op and existing patch stays untouched
+    await writeFile(manifestPath, JSON.stringify({ dsh: { profile: { bundles: ['@miorin/dsh-other'] } } }))
+    await writeFile(patchPath, '[]\n')
+    assert.equal(muteDisposableWebSounds(root), false)
+    assert.equal(await readFile(patchPath, 'utf8'), '[]\n')
+
+    // Bundle installed with empty patch: replaces [] with five-scene mute block
+    await writeFile(manifestPath, JSON.stringify({ dsh: { profile: { bundles: ['@miorin/dsh-session-sounds'] } } }))
+    assert.equal(muteDisposableWebSounds(root), true)
+    const muted = await readFile(patchPath, 'utf8')
+    assert.equal(
+      muted,
+      '- id: dsh-session-sounds\n  config:\n    completed: mute\n    subagent: mute\n    question: mute\n    review: mute\n    approval: mute\n',
+    )
+
+    // Idempotent when entry already exists
+    assert.equal(muteDisposableWebSounds(root), false)
+    assert.equal(await readFile(patchPath, 'utf8'), muted)
+
+    // Preserves an explicit override from caller seed()
+    const explicit = '- id: dsh-session-sounds\n  config:\n    completed: Blow\n'
+    await writeFile(patchPath, explicit)
+    assert.equal(muteDisposableWebSounds(root), false)
+    assert.equal(await readFile(patchPath, 'utf8'), explicit)
+
+    // Appends cleanly when other entries exist without a trailing newline
+    await writeFile(patchPath, '- id: locale\n  config:\n    preference: zh')
+    assert.equal(muteDisposableWebSounds(root), true)
+    assert.equal(
+      await readFile(patchPath, 'utf8'),
+      '- id: locale\n  config:\n    preference: zh\n' + muted,
+    )
+
+    // Rejects overlapping real profile path
+    assert.throws(() => muteDisposableWebSounds(join(homedir(), '.dsh')), /refusing .*: it overlaps the real DSH profile/u)
+  } finally {
+    await rm(root, { recursive: true, force: true })
   }
 })

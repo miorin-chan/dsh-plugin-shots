@@ -45,6 +45,8 @@ export interface Pilot {
   viewport?: ShotViewport
   /** Mock model output; pass a function when the reply depends on the interface language. */
   model?: PilotModel | ((context: SceneContext) => PilotModel)
+  /** Allow installed sound alert plugins (such as `@miorin/dsh-session-sounds`) to play host audio instead of muting them by default. */
+  allowSounds?: boolean
   seed?(
     fixture: SeedFixture,
     context: SceneContext,

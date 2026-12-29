@@ -3,7 +3,7 @@
 import { execFile, spawn, spawnSync } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -102,6 +102,52 @@ export function preparePlugin(directory: string, visited = new Set<string>()): v
     if (target !== undefined) preparePlugin(target, visited)
   }
   runCommand(root, 'npm', ['run', script])
+}
+
+const SESSION_SOUNDS_BUNDLE = '@miorin/dsh-session-sounds'
+const SESSION_SOUNDS_MUTE_PATCH = `- id: dsh-session-sounds
+  config:
+    completed: mute
+    subagent: mute
+    question: mute
+    review: mute
+    approval: mute
+`
+
+/**
+ * Mute `@miorin/dsh-session-sounds` across all scenes in a disposable Web profile
+ * when it is installed and not already configured in `cordis.patch.yml`.
+ */
+export function muteDisposableWebSounds(home: string): boolean {
+  const safeHome = assertDisposableHome(home)
+  const manifestPath = join(safeHome, 'profiles', 'web', 'package.json')
+  if (!existsSync(manifestPath)) return false
+  let manifest: unknown
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  } catch {
+    return false
+  }
+  const bundles = isRecord(manifest) && isRecord(manifest.dsh) && isRecord(manifest.dsh.profile)
+    ? manifest.dsh.profile.bundles
+    : undefined
+  if (!Array.isArray(bundles) || !bundles.includes(SESSION_SOUNDS_BUNDLE)) return false
+
+  const patchPath = join(safeHome, 'profiles', 'web', 'cordis.patch.yml')
+  const existing = existsSync(patchPath) ? readFileSync(patchPath, 'utf8') : ''
+  if (/^\s*-\s+id:\s*['"]?dsh-session-sounds['"]?\s*(?:#.*)?$/mu.test(existing)) return false
+
+  const lines = existing.split('\n')
+  const isEmptySeq = lines.map(line => line.trim()).filter(line => line !== '' && !line.startsWith('#')).every(line => line === '[]')
+  if (isEmptySeq) {
+    const comments = lines.filter(line => line.trim().startsWith('#'))
+    const prefix = comments.length > 0 ? `${comments.join('\n')}\n` : ''
+    writeFileSync(patchPath, `${prefix}${SESSION_SOUNDS_MUTE_PATCH}`)
+  } else {
+    const separator = existing.endsWith('\n') ? '' : '\n'
+    writeFileSync(patchPath, `${existing}${separator}${SESSION_SOUNDS_MUTE_PATCH}`)
+  }
+  return true
 }
 
 /** Prepare a disposable `DSH_HOME` with a single workspace and one linked plugin. */
@@ -241,6 +287,7 @@ export async function withEnvironment<T>(
     await writeFile(join(safeHome, '.env'), 'MOCK_API_KEY=fixture\n', { flag: 'wx' })
     const cleanFixture = await pilot.seed?.({ home: safeHome, workspace, pluginDir: fixture.pluginDir ?? '' }, context)
     try {
+      if (!pilot.allowSounds) muteDisposableWebSounds(safeHome)
       const port = await freePort()
       const server = spawnDshWeb(safeHome, port, workspace)
       try {
