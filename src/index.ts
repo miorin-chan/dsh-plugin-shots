@@ -45,6 +45,7 @@ export {
   seedDemoPreset,
   sendDraft,
   sendMessage,
+  sessionProjectKey,
   sessionRow,
   startDemoConversation,
   typeDraft,

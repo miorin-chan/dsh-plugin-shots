@@ -9,6 +9,37 @@ import { byLabel, bySel, byText, type Page } from './page.js'
 import type { SeedFixture, ShotLocale } from './types.js'
 
 const execute = promisify(execFile)
+const SAFE_PROJECT_KEY_CHAR = /^[A-Za-z0-9._-]$/u
+
+/**
+ * Encode a working directory path into DSH's session persistence project key
+ * (`@deepseek-ai/dsh-session-persistence-jsonl` `0.4.0-rc.1` contract).
+ */
+export function sessionProjectKey(cwd: string): string {
+  if (cwd.length === 0) {
+    throw new Error('cannot encode an empty project path')
+  }
+  let encoded = ''
+  let lastWasSeparator = false
+  for (let i = 0; i < cwd.length; i += 1) {
+    const ch = cwd[i]
+    if (ch === '/' || ch === '\\' || ch === ':') {
+      if (!lastWasSeparator) {
+        encoded += '-'
+        lastWasSeparator = true
+      }
+      continue
+    }
+    lastWasSeparator = false
+    if (SAFE_PROJECT_KEY_CHAR.test(ch)) {
+      encoded += ch
+    } else {
+      encoded += `~${cwd.charCodeAt(i).toString(16).toUpperCase().padStart(4, '0')}`
+    }
+  }
+  const body = (encoded.replace(/^-+/u, '') || 'root').slice(0, 251)
+  return `--${body}--`
+}
 
 // --- DOM query & pointer helpers ---
 

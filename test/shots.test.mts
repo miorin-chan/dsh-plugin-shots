@@ -24,6 +24,7 @@ import {
   redact,
   resolvePresentation,
   runShots,
+  sessionProjectKey,
   shotFileName,
   STAGE_PADDING,
   STAGE_RADIUS,
@@ -262,6 +263,20 @@ test('locale helpers, clipping, PNG dimensions, pair checks, and redaction invar
   assert.throws(() => assertPair(light, { ...dark, size: { width: 100, height: 80 } }), /differ in size/u)
 
   assert.equal(redact('http://127.0.0.1:5000/?token=fake-demo_13&lang=zh'), 'http://127.0.0.1:5000/?token=[redacted]&lang=zh')
+})
+
+test('sessionProjectKey matches the DSH session persistence encoding contract', () => {
+  assert.throws(() => sessionProjectKey(''), /cannot encode an empty project path/u)
+  assert.equal(sessionProjectKey('/'), '--root--')
+  assert.equal(sessionProjectKey('///:::\\\\'), '--root--')
+  assert.equal(sessionProjectKey('/work/my app'), '--work-my~0020app--')
+  assert.equal(sessionProjectKey('/tmp/dsh.test-1'), '--tmp-dsh.test-1--')
+  assert.equal(sessionProjectKey('~/repo'), '--~007E-repo--')
+  assert.equal(sessionProjectKey('C:\\Users\\a'), '--C-Users-a--')
+  assert.equal(sessionProjectKey('/工作/项目'), '--~5DE5~4F5C-~9879~76EE--')
+  const longPath = `/${'a'.repeat(300)}`
+  assert.equal(sessionProjectKey(longPath), `--${'a'.repeat(251)}--`)
+  assert.equal(sessionProjectKey(longPath).length, 255)
 })
 
 /** Why this machine cannot drive Chrome, or `false`: sandboxes refuse the loopback port it debugs through. */
