@@ -2,6 +2,17 @@
 
 All notable changes to `@miorin/dsh-plugin-shots` will be documented in this file.
 
+## 0.1.6 — 2026-12-29
+
+- Add `Scene.explicit` (with `selectScenes` and `*` markers in `--list`) so opt-in showcase scenes run only
+  when selected with `--scene <id>` and stay out of default runs and single-package `--write` tarballs.
+- Add `PilotModel.turns` (`ScriptedTurn[]`) and `PilotModel.modelName` (preserving unquoted `name: Fixture model`
+  via `formatYamlModelName`) for multi-turn scripted replies and tool calls without `!tool` directives in prompts.
+- Export `WINDOW_VIEWPORT` (`1280×720`), `setWindowViewport`, and `windowTarget`,
+  and pass `locale` on `CustomShotContext` for full-window DSH captures.
+- Mute `@miorin/dsh-session-sounds` by default in disposable DSH Web profiles (`SessionFixture.muteSounds`,
+  overridable with `muteSounds: false`).
+
 ## 0.1.5 — 2026-12-29
 
 - Delegate generic Chrome CDP, viewport and page helpers, stage composition, PNG capture,
