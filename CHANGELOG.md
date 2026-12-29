@@ -2,6 +2,14 @@
 
 All notable changes to `@miorin/dsh-plugin-shots` will be documented in this file.
 
+## 0.1.5 — 2026-12-29
+
+- Delegate generic Chrome CDP, viewport and page helpers, stage composition, PNG capture,
+  and staging verification to `@miorin/vitrine-shots` (`0.1.0`), re-exporting its public API and registering it
+  in the script discovery module hook.
+- Export `sessionProjectKey` for encoding disposable session persistence project keys.
+- Ignore trailing `<system-reminder>` user-role messages when locating `!tool` directives in the mock LLM server.
+
 ## 0.1.4 — 2026-12-28
 
 - Use a phone user agent for mobile screenshots and reject pending CDP commands when Chrome disconnects.
@@ -11,10 +19,10 @@ All notable changes to `@miorin/dsh-plugin-shots` will be documented in this fil
 - `openPackage` and `openPluginDetail` follow the plugin page of DSH 0.4,
   which lists packages in the native "My plugins" tab and shows the details beside them.
   The fixture text no longer has an `installed` entry.
-- `open` applies a `viewport` that omits `mobile`. Chrome used to reject the whole override without an error;
-  a rejected viewport now throws.
-- The shared `viewport` states the size every desktop screenshot was really taken at:
-  1440×813 at device scale 1, instead of the 1440×900 at scale 2 that never took effect.
+- `open` applies a `viewport` that omits `mobile`.
+  Chrome used to reject the whole override without an error; a rejected viewport now throws.
+- The shared `viewport` states the size every desktop screenshot was really taken at: 1440×813 at device scale 1,
+  instead of the 1440×900 at scale 2 that never took effect.
 - `scale` in a `shot` clip counts PNG pixels per CSS pixel at any device scale, and `clipFor` always returns 2.
   Screenshots from existing scripts keep their size.
 

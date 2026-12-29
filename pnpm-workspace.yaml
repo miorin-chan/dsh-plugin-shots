@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - '@miorin/vitrine-shots@0.1.0'
