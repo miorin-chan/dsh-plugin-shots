@@ -2,8 +2,9 @@
 
 [简体中文](README.zh.md)
 
-Minimal zero-dependency CLI and TypeScript library for capturing real, theme-paired,
-staged feature screenshots of [DeepSeek Harness](https://github.com/deepseek-ai) plugins in disposable DSH Web profiles.
+DSH plugin screenshot fixture library and single-repo `npx` runner built on `@miorin/vitrine-shots`, for capturing real,
+theme-paired, staged feature screenshots of [DeepSeek Harness](https://github.com/deepseek-ai) plugins
+in disposable DSH Web profiles.
 
 ## Requirements
 
@@ -44,8 +45,9 @@ npx @miorin/dsh-plugin-shots --list 'plugins/*/scripts/shots.mts'
 
 ## Writing `scripts/shots.mts`
 
-The CLI registers a module hook so `import ... from '@miorin/dsh-plugin-shots'` works even
-when the package is not installed in the plugin's own `node_modules`.
+The CLI registers module hooks so `import ... from '@miorin/dsh-plugin-shots'`
+and `import ... from '@miorin/vitrine-shots'` work even when neither package is installed
+in the plugin's own `node_modules`.
 
 ### Standard `Pilot` (default)
 

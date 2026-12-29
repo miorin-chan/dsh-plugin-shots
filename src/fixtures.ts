@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process'
 import { appendFile, mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
-import { byLabel, bySel, byText, type Page } from './page.js'
+import { byLabel, bySel, byText, type Page } from '@miorin/vitrine-shots'
 import type { SeedFixture, ShotLocale } from './types.js'
 
 const execute = promisify(execFile)

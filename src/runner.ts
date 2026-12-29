@@ -1,17 +1,27 @@
 /** Execute discovered shot targets, validate light/dark pairs, and stage or write outputs. */
 
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
-import { copyFile, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, join, relative, resolve } from 'node:path'
-import { assertPair, capture, displayWidth, pngSize, viewport } from './capture.js'
-import { resolveChrome } from './cdp.js'
+import { join, relative, resolve } from 'node:path'
+import {
+  assertPair,
+  capture,
+  commitStagedRun,
+  createPendingRun,
+  displayWidth,
+  open,
+  resolveChrome,
+  resolvePresentation,
+  scanPngDirectory,
+  StageComposer,
+  viewport,
+  type Page,
+} from '@miorin/vitrine-shots'
 import { discoverScripts, loadTarget, type DiscoveredTarget } from './discover.js'
 import { prepare, redact, version, withEnvironment } from './dsh.js'
 import { clickControl, fixtureText } from './fixtures.js'
-import { byText, open, type Page } from './page.js'
-import { resolvePresentation, StageComposer } from './stage.js'
+import { byText } from '@miorin/vitrine-shots'
 import {
   pilotLocales,
   sceneContext,
@@ -98,25 +108,18 @@ async function takePilotScenes(
 }
 
 async function scanCustomPngs(outputDir: string, defaultLocale: ShotLocale): Promise<ShotRecord[]> {
-  const entries = (await readdir(outputDir, { withFileTypes: true }))
-    .filter(entry => entry.isFile() && entry.name.endsWith('.png'))
-    .map(entry => entry.name)
-    .sort()
-  const records: ShotRecord[] = []
-  for (const file of entries) {
-    const buffer = await readFile(join(outputDir, file))
-    const size = pngSize(buffer)
+  const entries = await scanPngDirectory(outputDir)
+  return entries.map(({ file, size, sha256 }) => {
     const match = /^(?<scene>.+?)(?:-(?<locale>zh|en))?-(?<theme>light|dark)\.png$/u.exec(file)
-    records.push({
+    return {
       scene: match?.groups?.scene ?? file.replace(/\.png$/u, ''),
       locale: (match?.groups?.locale as ShotLocale | undefined) ?? defaultLocale,
       theme: (match?.groups?.theme as Theme | undefined) ?? 'light',
       file,
       size,
-      sha256: createHash('sha256').update(buffer).digest('hex'),
-    })
-  }
-  return records
+      sha256,
+    }
+  })
 }
 
 function normalizeCustomResult(result: CustomShotResult): { outDir?: string, records?: readonly ShotRecord[] } {
@@ -164,7 +167,6 @@ export async function runShots(options: RunOptions): Promise<RunSummary> {
 
   const keepCandidates = !options.write || options.out !== undefined
   const candidatesRoot = resolve(cwd, options.out ?? join(tmpdir(), 'dsh-shot-candidates'))
-  await mkdir(candidatesRoot, { recursive: true })
   const tmp = await mkdtemp(join(await realpath(tmpdir()), 'dsh-plugin-shots-'))
   const stage = new StageComposer()
   let fixtures: string | undefined
@@ -172,8 +174,9 @@ export async function runShots(options: RunOptions): Promise<RunSummary> {
 
   try {
     fixtures = process.platform === 'darwin' ? await mkdtemp('/tmp/dsh-demo-') : tmp
-    pendingRun = await mkdtemp(join(candidatesRoot, '.pending-'))
-    const destination = join(candidatesRoot, `run-${basename(pendingRun).slice('.pending-'.length)}`)
+    const pending = await createPendingRun(candidatesRoot)
+    pendingRun = pending.pendingRun
+    const destination = pending.destination
     const summaries: TargetRunSummary[] = []
 
     for (const { target, locales } of active) {
@@ -262,35 +265,25 @@ export async function runShots(options: RunOptions): Promise<RunSummary> {
       }
     }
 
-    const written: string[] = []
-    if (options.write) {
-      for (const summary of summaries) {
-        const outputDir = join(pendingRun, summary.id)
-        await mkdir(summary.outDir, { recursive: true })
-        for (const record of summary.records) {
-          const dest = join(summary.outDir, record.file)
-          await copyFile(join(outputDir, record.file), dest)
-          written.push(dest)
-          const rel = relative(cwd, dest)
-          const label = rel !== '' && !rel.startsWith('..') ? rel : dest
-          console.log(`wrote ${label} (${record.size.width}×${record.size.height}, width=${displayWidth(record.size.width)})`)
-        }
-      }
-    }
-
-    let finalDestination: string | undefined
-    if (keepCandidates) {
-      await writeFile(
-        join(pendingRun, 'run.json'),
-        `${JSON.stringify({ dsh, chrome, viewport, targets: summaries }, null, 2)}\n`,
-      )
-      await rename(pendingRun, destination)
+    const committed = await commitStagedRun({
+      pendingRun,
+      destination,
+      targets: summaries,
+      write: options.write,
+      keepCandidates,
+      metadata: { dsh, chrome, viewport },
+      onWriteFile(dest, record) {
+        const rel = relative(cwd, dest)
+        const label = rel !== '' && !rel.startsWith('..') ? rel : dest
+        console.log(`wrote ${label} (${record.size.width}×${record.size.height}, width=${displayWidth(record.size.width)})`)
+      },
+    })
+    if (committed.destination !== undefined) {
       pendingRun = undefined
-      finalDestination = destination
-      console.log(destination)
+      console.log(committed.destination)
     }
 
-    return { dsh, chrome, destination: finalDestination, written, targets: summaries }
+    return { dsh, chrome, destination: committed.destination, written: committed.written, targets: summaries }
   } finally {
     await Promise.all([
       pendingRun === undefined ? undefined : rm(pendingRun, { recursive: true, force: true }),

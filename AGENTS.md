@@ -5,8 +5,9 @@ Package-specific rules for `@miorin/dsh-plugin-shots`, supplementing the enclosi
 
 ## Scope
 
-- `@miorin/dsh-plugin-shots` is a zero-runtime-dependency CLI and TypeScript library for capturing real,
-  theme-paired, staged feature screenshots of DeepSeek Harness plugins.
+- `@miorin/dsh-plugin-shots` is a DSH plugin screenshot fixture library and single-repo runner built
+  on top of `@miorin/vitrine-shots` (re-exporting its generic headless Chrome CDP driver, DOM isolation,
+  vitrine card staging, light/dark witness pairing, and atomic candidate staging primitives).
 - Keep the package minimal: discovery works through convention files (`scripts/shots.mts`
   or `scripts/shots/index.mts`) and CLI globs, with no central whitelist, blacklist, or coverage enforcement registry.
 

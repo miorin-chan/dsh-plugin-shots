@@ -8,7 +8,11 @@ DeepSeek Harness 插件展示图应来自真实运行的 DSH Web 界面，并同
 此前截图脚本集中存放在私有工作区中，与各独立插件仓库割裂：外部协作者无法在单个插件仓库内独立重拍，
 工作区侧也不得不额外维护集中式的脚本清单与校验规则。
 
-将截图运行器与共享夹具抽离为公开的独立工具包 `@miorin/dsh-plugin-shots` 后，
+将截图框架与夹具抽离为公开的 DSH 截图夹具库与单仓运行器 `@miorin/dsh-plugin-shots` 后，
+底层通用 Web 截图、DOM 背景隔离、圆角展柜卡片合成（`StageComposer`）、
+明暗同源校验（`assertPair`）及 `.pending-*` 暂存原子发布原语进一步沉淀在零依赖共享库 `@miorin/vitrine-shots` 中；
+本包在此之上提供一次性 `DSH_HOME`、回环模拟模型、DSH 选择器与夹具、
+`Pilot` 默认编排与单仓运行器，并重导出 `@miorin/vitrine-shots`。
 每个插件仓库把自己的截图脚本放在约定的 `scripts/shots.mts`（或 `scripts/shots/index.mts`），既可在单仓内独立执行，
 也可由多仓工作区通过一条 glob 模式自动发现并批量重拍，不需要维护白名单、黑名单或覆盖率门禁。
 
@@ -16,16 +20,16 @@ DeepSeek Harness 插件展示图应来自真实运行的 DSH Web 界面，并同
 
 | 提供 | 不提供 |
 | --- | --- |
-| 一次性隔离 `DSH_HOME`、内置回环模拟模型、无头 Chrome CDP 页面驱动、精确 DOM 裁切与背景隔离 | 修改 DSH 本体、触碰真实 `~/.dsh` 或伪造插件 DOM |
-| 默认 DSH 圆角细描边卡片框架（透明圆角外缘，`stage` / `plain`）、明暗同源校验（`witness`、尺寸、哈希） | 插件仓库目录盘点、黑白名单策略表或文档覆写 |
+| 一次性隔离 `DSH_HOME`、内置回环模拟模型、DSH 界面选择器与会话夹具 | 修改 DSH 本体、触碰真实 `~/.dsh` 或伪造插件 DOM |
+| 复用并重导出 `@miorin/vitrine-shots` 的 headless Chrome CDP 驱动、背景隔离、圆角细描边卡片合成与明暗同源校验 | 在本包内重复维护与宿主无关的 CDP、卡片合成或暂存实现 |
 | 两种脚本形态：标准声明式 `Pilot` 对象与自定义函数 `run(ctx)` 逃生口 | 强制所有插件采用单一僵化拍摄流程 |
 | 约定文件与 glob 发现、默认原子落盘至候选目录，以及 `--write` 原地回写各插件截图目录 | 自动解析或正则改写各仓库 README Markdown |
 
 ## 约定与用法边界
 
 - 插件仓库存在 `scripts/shots.mts`（或 `scripts/shots/index.mts`）即归本工具管辖；不存在则跳过。
-- CLI 加载插件脚本时自动注册 `@miorin/dsh-plugin-shots` 模块解析钩子，单仓或多仓通过 `npx`、
-  全局命令或工作区包装运行均无需在每个插件仓库重复安装本地链接依赖。
+- CLI 加载插件脚本时自动注册 `@miorin/dsh-plugin-shots` 与 `@miorin/vitrine-shots` 模块解析钩子，
+  单仓或多仓通过 `npx`、全局命令或工作区包装运行均无需在每个插件仓库重复安装本地链接依赖。
 - 默认先输出到临时目录的 `.pending-*` 阶段目录，全部场景与明暗配对校验通过后才原子发布或由 `--write` 写回，
   失败不留下半套图或脏工作区。
 
@@ -37,4 +41,4 @@ DeepSeek Harness 插件展示图应来自真实运行的 DSH Web 界面，并同
 | 多仓 glob 自动发现 | 在多仓工作区传入 `plugins/*/scripts/shots.mts` 与 `plugins/*/scripts/shots/index.mts` 即可自动发现全部带约定脚本的插件并执行或 `--list` 列出。 |
 | 双模式自由度 | 默认导出 `Pilot` 对象自动走明暗双拍与舞台流程；默认导出 `run(ctx)` 函数可直接调用底层原语并同样接入候选目录与 `--write` 落盘。 |
 | 安全原地更新 | `--write` 仅在全部目标通过校验后写入各插件目标目录，并输出物理像素尺寸与推荐显示宽度（`0.4×`，上限 `800px`）；中途失败时不改动任何插件文件。 |
-| 零运行时依赖 | 包仅依赖 Node.js 22.18+ 内置模块、PATH 上的 `dsh` 与本机 Chrome，不引入第三方 npm 运行时依赖。 |
+| 零第三方运行时依赖 | 除通用共享库 `@miorin/vitrine-shots` 外，仅依赖 Node.js 22.18+ 内置模块、PATH 上的 `dsh` 与本机 Chrome，不引入第三方 npm 运行时依赖。 |

@@ -1,6 +1,61 @@
-export { animationsSettled, assertPair, capture, clipFor, displayWidth, pngSize, viewport } from './capture.js'
-export type { CaptureOptions } from './capture.js'
-export { Session, sleep } from './cdp.js'
+export {
+  animationsSettled,
+  assertPair,
+  byLabel,
+  bySel,
+  byText,
+  capture,
+  clipFor,
+  commitStagedRun,
+  createPendingRun,
+  DEFAULT_CANVAS,
+  DEFAULT_CARD_BORDER,
+  displayWidth,
+  freePort,
+  launchChrome,
+  open,
+  openTarget,
+  pngSize,
+  presentations,
+  resolveChrome,
+  resolvePresentation,
+  rowOf,
+  scanPngDirectory,
+  Session,
+  sleep,
+  STAGE_PADDING,
+  STAGE_RADIUS,
+  StageComposer,
+  stageHtml,
+  stageRadius,
+  stageSize,
+  themes,
+  viewport,
+} from '@miorin/vitrine-shots'
+export type {
+  CapturedShot,
+  CaptureOptions,
+  CdpEvent,
+  CdpResponse,
+  CommitStagedRunOptions,
+  CommitStagedRunResult,
+  CommitStagedTarget,
+  OpenOptions,
+  Page,
+  PendingRun,
+  Presentation,
+  ScannedPng,
+  ShotClip,
+  ShotOptions,
+  ShotSize,
+  ShotViewport,
+  StageComposeOptions,
+  StageComposerOptions,
+  StageHtmlOptions,
+  Target,
+  Theme,
+  VitrineShotRecord,
+} from '@miorin/vitrine-shots'
 export { parseCliArgs, runCli } from './cli.js'
 export type { CliSelection } from './cli.js'
 export { discoverScripts, loadTarget } from './discover.js'
@@ -52,26 +107,18 @@ export {
   typeMessage,
   writeInertBundle,
 } from './fixtures.js'
-export { byLabel, bySel, byText, open, rowOf } from './page.js'
-export type { OpenOptions, Page, ShotOptions } from './page.js'
 export { runShots } from './runner.js'
 export type { RunOptions, RunSummary, TargetRunSummary } from './runner.js'
-export { resolvePresentation, STAGE_PADDING, STAGE_RADIUS, StageComposer, stageHtml, stageRadius, stageSize } from './stage.js'
-export { pilotLocales, presentations, shotFileName, shotLocales, themes, workspaceName } from './types.js'
+export { pilotLocales, shotFileName, shotLocales, workspaceName } from './types.js'
 export type {
   CustomShotContext,
   CustomShotResult,
   CustomShotRunner,
   Pilot,
   PilotModel,
-  Presentation,
   Scene,
   SceneContext,
   SeedFixture,
   ShotLocale,
   ShotModule,
-  ShotRecord,
-  ShotViewport,
-  Target,
-  Theme,
 } from './types.js'

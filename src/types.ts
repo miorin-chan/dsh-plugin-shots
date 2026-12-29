@@ -1,17 +1,11 @@
-import type { Page } from './page.js'
-import type { StageComposer } from './stage.js'
-import type { assertPair, capture } from './capture.js'
+import type { assertPair, capture, open, Presentation, ShotClip, ShotSize, ShotViewport, StageComposer, Target, Theme, VitrineShotRecord } from '@miorin/vitrine-shots'
 import type { prepare, withEnvironment } from './dsh.js'
-import type { open } from './page.js'
+
+export { presentations, themes } from '@miorin/vitrine-shots'
+export type { Presentation, ShotClip, ShotSize, ShotViewport, Target, Theme, VitrineShotRecord }
 
 export const shotLocales = ['zh', 'en'] as const
 export type ShotLocale = (typeof shotLocales)[number]
-
-export const presentations = ['plain', 'stage'] as const
-export type Presentation = (typeof presentations)[number]
-
-export const themes = ['light', 'dark'] as const
-export type Theme = (typeof themes)[number]
 
 export interface SceneContext {
   readonly locale: ShotLocale
@@ -19,30 +13,9 @@ export interface SceneContext {
   pick(zh: string, en: string): string
 }
 
-export interface Target {
-  /** Page expression returning the plugin's real rendered element. */
-  finder: string
-  /** Crop around these rendered elements instead of the full target. */
-  frame?: readonly string[]
-  padding?: number
-  /** Hide the surrounding shell on a neutral canvas without restyling the plugin. */
-  isolate?: boolean
-  /** Override the pilot's presentation for this scene. */
-  presentation?: Presentation
-  /** JSON-serializable evidence read from the UI, equal across themes. */
-  witness: unknown
-}
-
 export interface Scene {
   id: string
-  capture(page: Page, context: SceneContext): Promise<Target>
-}
-
-export interface ShotViewport {
-  width: number
-  height: number
-  deviceScaleFactor: number
-  mobile?: boolean
+  capture(page: import('@miorin/vitrine-shots').Page, context: SceneContext): Promise<Target>
 }
 
 export interface SeedFixture {
@@ -78,15 +51,8 @@ export interface Pilot {
   ): Promise<void | (() => void | Promise<void>)>
 }
 
-export interface ShotRecord {
-  readonly scene: string
-  readonly theme: Theme
+export interface ShotRecord extends VitrineShotRecord {
   readonly locale: ShotLocale
-  readonly file: string
-  readonly size: { readonly width: number, readonly height: number }
-  readonly clip?: { readonly x: number, readonly y: number, readonly width: number, readonly height: number, readonly scale: number }
-  readonly witness?: unknown
-  readonly sha256: string
 }
 
 export type CustomShotResult =

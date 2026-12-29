@@ -40,6 +40,9 @@
     "test": "npm run build && npm run test:unit",
     "check": "npm run build && npm run typecheck && npm run test:unit && node scripts/build.mts --check"
   },
+  "dependencies": {
+    "@miorin/vitrine-shots": "link:../vitrine-shots"
+  },
   "devDependencies": {
     "@types/node": "22.20.5",
     "typescript": "5.7.3"
