@@ -46,8 +46,10 @@ npx @miorin/dsh-plugin-shots --list 'plugins/*/scripts/shots.mts'
 ## Writing `scripts/shots.mts`
 
 The CLI registers module hooks so `import ... from '@miorin/dsh-plugin-shots'`
-and `import ... from '@miorin/vitrine-shots'` work even when neither package is installed
-in the plugin's own `node_modules`.
+and `import ... from '@miorin/vitrine-shots'` work for zero-install ad-hoc runs.
+Plugins carrying `scripts/shots.mts` (or `scripts/shots/index.mts`) should still declare `@miorin/dsh-plugin-shots`
+in `devDependencies` so standalone `tsc` and IDE `tsserver` resolve its types directly
+without workspace-level path shims.
 
 ### Standard `Pilot` (default)
 

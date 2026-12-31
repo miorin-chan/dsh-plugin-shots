@@ -45,8 +45,9 @@ npx @miorin/dsh-plugin-shots --list 'plugins/*/scripts/shots.mts'
 
 ## 编写 `scripts/shots.mts`
 
-CLI 加载脚本时会自动解析 `@miorin/dsh-plugin-shots` 与 `@miorin/vitrine-shots`，
-插件仓库无需在自身 `node_modules` 里安装它们即可直接 `import`。
+CLI 加载脚本时会自动解析 `@miorin/dsh-plugin-shots` 与 `@miorin/vitrine-shots`，支持零安装临时运行；
+带有 `scripts/shots.mts`（或 `scripts/shots/index.mts`）的插件仓库应在 `devDependencies` 中显式声明
+`@miorin/dsh-plugin-shots`，让单仓独立 `tsc` 与 IDE `tsserver` 无需工作区路径垫片即可直接解析类型。
 
 ### 标准 `Pilot`（默认）
 

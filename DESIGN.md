@@ -30,7 +30,8 @@ DeepSeek Harness 插件展示图应来自真实运行的 DSH Web 界面，并同
 
 - 插件仓库存在 `scripts/shots.mts`（或 `scripts/shots/index.mts`）即归本工具管辖；不存在则跳过。
 - CLI 加载插件脚本时自动注册 `@miorin/dsh-plugin-shots` 与 `@miorin/vitrine-shots` 模块解析钩子，
-  单仓或多仓通过 `npx`、全局命令或工作区包装运行均无需在每个插件仓库重复安装本地链接依赖。
+  支持零安装临时运行；带有 `scripts/shots.mts`（或 `scripts/shots/index.mts`）的插件仓库应在 `devDependencies` 中
+  显式声明 `@miorin/dsh-plugin-shots`，让单仓独立 `tsc` 与 IDE `tsserver` 无需工作区路径垫片即可直接解析类型。
 - 默认先输出到临时目录的 `.pending-*` 阶段目录，全部场景与明暗配对校验通过后才原子发布或由 `--write` 写回，
   失败不留下半套图或脏工作区。
 - 一次性 Web 环境默认将已安装的 `@miorin/dsh-session-sounds` 全部场景静音，避免自动化运行在宿主机播放提示音；
