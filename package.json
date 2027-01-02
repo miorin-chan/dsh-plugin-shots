@@ -41,6 +41,7 @@
     "check": "pnpm run build && pnpm run typecheck && pnpm run test:unit && node scripts/build.mts --check"
   },
   "dependencies": {
+    "@miorin/dsh-web-drive": "0.1.0",
     "@miorin/vitrine-shots": "0.1.0"
   },
   "devDependencies": {

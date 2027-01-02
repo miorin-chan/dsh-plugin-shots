@@ -2,7 +2,8 @@
 
 [English](README.md)
 
-面向 DeepSeek Harness 插件的截图夹具库与单仓运行器（底层通用 CDP 驱动、背景隔离、展柜卡片合成、
+面向 DeepSeek Harness 插件的截图夹具库与单仓运行器（一次性 `DSH_HOME`、
+回环模拟模型与 DSH 界面夹具委托给 `@miorin/dsh-web-drive`，底层通用 CDP 驱动、背景隔离、展柜卡片合成、
 同源配对校验与原子暂存复用并重导出 `@miorin/vitrine-shots`）：在一次性隔离的 DSH Web 环境中运行真实插件，
 重拍明暗配对、默认带圆角细描边卡片外框的功能截图。
 

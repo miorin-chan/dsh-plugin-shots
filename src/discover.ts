@@ -12,6 +12,7 @@ export const DEFAULT_OUT_DIR = 'docs/assets/screenshots'
 
 const GLOB_META = /[*?[\]{}]/u
 const PACKAGE_NAME = '@miorin/dsh-plugin-shots'
+const DRIVE_PACKAGE_NAME = '@miorin/dsh-web-drive'
 const VITRINE_PACKAGE_NAME = '@miorin/vitrine-shots'
 const PILOT_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
 
@@ -36,10 +37,12 @@ export function installSelfHook(): void {
   }).registerHooks
   if (typeof register !== 'function') return
   const selfEntry = new URL(import.meta.url.endsWith('.ts') ? './index.ts' : './index.js', import.meta.url).href
+  const driveEntry = import.meta.resolve(DRIVE_PACKAGE_NAME)
   const vitrineEntry = import.meta.resolve(VITRINE_PACKAGE_NAME)
   register({
     resolve(specifier, context, nextResolve) {
       if (specifier === PACKAGE_NAME) return { url: selfEntry, shortCircuit: true }
+      if (specifier === DRIVE_PACKAGE_NAME) return { url: driveEntry, shortCircuit: true }
       if (specifier === VITRINE_PACKAGE_NAME) return { url: vitrineEntry, shortCircuit: true }
       return nextResolve(specifier, context)
     },

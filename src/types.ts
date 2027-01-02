@@ -1,6 +1,5 @@
+import type { prepare, ScriptedTurn, ToolDirective, withEnvironment } from '@miorin/dsh-web-drive'
 import type { assertPair, capture, open, Presentation, ShotClip, ShotSize, ShotViewport, StageComposer, Target, Theme, VitrineShotRecord } from '@miorin/vitrine-shots'
-import type { prepare, withEnvironment } from './dsh.js'
-import type { ScriptedTurn, ToolDirective } from './mock-llm.js'
 
 export { presentations, themes } from '@miorin/vitrine-shots'
 export type { Presentation, ScriptedTurn, ShotClip, ShotSize, ShotViewport, Target, Theme, ToolDirective, VitrineShotRecord }

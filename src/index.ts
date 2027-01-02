@@ -56,19 +56,10 @@ export type {
   Theme,
   VitrineShotRecord,
 } from '@miorin/vitrine-shots'
-export { parseCliArgs, runCli } from './cli.js'
-export type { CliSelection } from './cli.js'
-export { discoverScripts, loadTarget } from './discover.js'
-export type { DiscoveredTarget } from './discover.js'
-export { formatYamlModelName, muteDisposableWebSounds, prepare, redact, validateModelName, withEnvironment } from './dsh.js'
-export { resolveMockTurn, validateScriptedTurns } from './mock-llm.js'
 export {
-  activityFixtureItems,
-  addActivityFixture,
   addBundle,
   addLocalPlugin,
   addSiblingPlugin,
-  baselinePresetFor,
   chatNode,
   click,
   clickControl,
@@ -76,12 +67,13 @@ export {
   completeSession,
   composer,
   composerElement,
-  demoPresetFor,
   fixtureReply,
   fixtureText,
   fixtureTitle,
+  formatYamlModelName,
   menuItem,
   moveAway,
+  muteDisposableWebSounds,
   newSession,
   newSessionButton,
   openPackage,
@@ -93,24 +85,42 @@ export {
   pluginsPanel,
   pluginTab,
   pointerAway,
+  prepare,
   pressLetterShortcut,
   q,
+  redact,
   renameSession,
+  requestedCall,
+  resolveMockTurn,
   returnToConversation,
   revealTarget,
-  seedDemoPreset,
   sendDraft,
   sendMessage,
   sessionProjectKey,
   sessionRow,
-  setWindowViewport,
   startDemoConversation,
   typeDraft,
   typeMessage,
+  validateModelName,
+  validateScriptedTurns,
+  withEnvironment,
+  writeInertBundle,
+} from '@miorin/dsh-web-drive'
+export { parseCliArgs, runCli } from './cli.js'
+export type { CliSelection } from './cli.js'
+export { discoverScripts, loadTarget } from './discover.js'
+export type { DiscoveredTarget } from './discover.js'
+export {
+  activityFixtureItems,
+  addActivityFixture,
+  baselinePresetFor,
+  demoPresetFor,
+  seedDemoPreset,
+  setWindowViewport,
   WINDOW_VIEWPORT,
   windowTarget,
-  writeInertBundle,
 } from './fixtures.js'
+export type { ActivityFixtureItem } from './fixtures.js'
 export { runShots } from './runner.js'
 export type { RunOptions, RunSummary, TargetRunSummary } from './runner.js'
 export { pilotLocales, selectScenes, shotFileName, shotLocales, workspaceName } from './types.js'

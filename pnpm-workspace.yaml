@@ -1,2 +1,3 @@
 minimumReleaseAgeExclude:
+  - '@miorin/dsh-web-drive@0.1.0'
   - '@miorin/vitrine-shots@0.1.0'

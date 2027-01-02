@@ -2,9 +2,9 @@
 
 [简体中文](README.zh.md)
 
-DSH plugin screenshot fixture library and single-repo `npx` runner built on `@miorin/vitrine-shots`, for capturing real,
-theme-paired, staged feature screenshots of [DeepSeek Harness](https://github.com/deepseek-ai) plugins
-in disposable DSH Web profiles.
+DSH plugin screenshot fixture library and single-repo `npx` runner built on `@miorin/dsh-web-drive`
+and `@miorin/vitrine-shots`, for capturing real, theme-paired, staged feature screenshots
+of [DeepSeek Harness](https://github.com/deepseek-ai) plugins in disposable DSH Web profiles.
 
 ## Requirements
 

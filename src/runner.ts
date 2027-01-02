@@ -18,9 +18,8 @@ import {
   viewport,
   type Page,
 } from '@miorin/vitrine-shots'
+import { clickControl, fixtureText, prepare, redact, version, withEnvironment } from '@miorin/dsh-web-drive'
 import { discoverScripts, loadTarget, type DiscoveredTarget } from './discover.js'
-import { prepare, redact, version, withEnvironment } from './dsh.js'
-import { clickControl, fixtureText } from './fixtures.js'
 import { byText } from '@miorin/vitrine-shots'
 import {
   pilotLocales,

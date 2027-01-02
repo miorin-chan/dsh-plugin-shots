@@ -5,8 +5,8 @@ import { realpathSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { redact } from '@miorin/dsh-web-drive'
 import { discoverScripts, loadTarget } from './discover.js'
-import { redact } from './dsh.js'
 import { runShots } from './runner.js'
 import {
   pilotLocales,

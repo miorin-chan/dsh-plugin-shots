@@ -2,6 +2,12 @@
 
 All notable changes to `@miorin/dsh-plugin-shots` will be documented in this file.
 
+## 0.1.7
+
+- Delegate disposable DSH Web profile management, loopback mock LLM, and shared DSH UI interaction fixtures
+  to `@miorin/dsh-web-drive@0.1.0` while re-exporting them for compatibility.
+- Register `@miorin/dsh-web-drive` in `installSelfHook()` so discovered shot scripts can import it directly.
+
 ## 0.1.6 — 2026-12-29
 
 - Add `Scene.explicit` (with `selectScenes` and `*` markers in `--list`) so opt-in showcase scenes run only

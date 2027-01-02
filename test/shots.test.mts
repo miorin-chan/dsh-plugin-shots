@@ -6,8 +6,8 @@ import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { requestedCall } from '@miorin/dsh-web-drive'
 import { inferId, inferPluginDir } from '../dist/discover.js'
-import { requestedCall } from '../dist/mock-llm.js'
 import {
   discoverScripts,
   fixtureText,
@@ -96,10 +96,11 @@ test('discovers convention files via cwd, directory, explicit path, and glob, an
 
     await writeFile(scriptA, [
       "import { q, type Pilot } from '@miorin/dsh-plugin-shots'",
+      "import { dismissWelcomeNotice } from '@miorin/dsh-web-drive'",
       "import { STAGE_RADIUS } from '@miorin/vitrine-shots'",
       'const pilot: Pilot = {',
       "  locales: ['zh', 'en'],",
-      '  scenes: [{ id: \'main\', async capture() { return { finder: q(\'body\'), padding: STAGE_RADIUS, witness: true } } }],',
+      "  scenes: [{ id: 'main', async capture() { void dismissWelcomeNotice; return { finder: q('body'), padding: STAGE_RADIUS, witness: true } } }],",
       '}',
       'export default pilot',
     ].join('\n'))
@@ -302,7 +303,7 @@ test('muteDisposableWebSounds mutes only installed bundles, preserves explicit o
     )
 
     // Rejects overlapping real profile path
-    assert.throws(() => muteDisposableWebSounds(join(homedir(), '.dsh')), /refusing .*: it overlaps the real DSH profile/u)
+    assert.throws(() => muteDisposableWebSounds(join(homedir(), '.dsh')), /Refusing overlapping DSH_HOME:/u)
   } finally {
     await rm(root, { recursive: true, force: true })
   }

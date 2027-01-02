@@ -11,8 +11,8 @@ DeepSeek Harness 插件展示图应来自真实运行的 DSH Web 界面，并同
 将截图框架与夹具抽离为公开的 DSH 截图夹具库与单仓运行器 `@miorin/dsh-plugin-shots` 后，
 底层通用 Web 截图、DOM 背景隔离、圆角展柜卡片合成（`StageComposer`）、
 明暗同源校验（`assertPair`）及 `.pending-*` 暂存原子发布原语进一步沉淀在零依赖共享库 `@miorin/vitrine-shots` 中；
-本包在此之上提供一次性 `DSH_HOME`、回环模拟模型、DSH 选择器与夹具、
-`Pilot` 默认编排与单仓运行器，并重导出 `@miorin/vitrine-shots`。
+本包在此之上复用并重导出 `@miorin/dsh-web-drive` 的一次性 `DSH_HOME`、回环模拟模型与 DSH 界面夹具，
+专注 `Pilot` 默认编排、全窗口/预设/活动中心截图夹具与单仓运行器，并重导出 `@miorin/vitrine-shots`。
 每个插件仓库把自己的截图脚本放在约定的 `scripts/shots.mts`（或 `scripts/shots/index.mts`），既可在单仓内独立执行，
 也可由多仓工作区通过一条 glob 模式自动发现并批量重拍，不需要维护白名单、黑名单或覆盖率门禁。
 
