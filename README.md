@@ -2,7 +2,7 @@
 
 [简体中文](README.zh.md)
 
-DSH plugin screenshot fixture library and single-repo `npx` runner built on `@miorin/dsh-web-drive`
+DSH plugin screenshot fixture library and single-repo CLI runner built on `@miorin/dsh-web-drive`
 and `@miorin/vitrine-shots`, for capturing real, theme-paired, staged feature screenshots
 of [DeepSeek Harness](https://github.com/deepseek-ai) plugins in disposable DSH Web profiles.
 
@@ -18,16 +18,16 @@ Put a `scripts/shots.mts` (or `scripts/shots/index.mts`) file in a plugin reposi
 
 ```sh
 # Inside a plugin repository (outputs to a temp candidate directory)
-npx @miorin/dsh-plugin-shots
+pnpm exec dsh-plugin-shots
 
 # Update the plugin's docs/assets/screenshots/ in place after all checks pass
-npx @miorin/dsh-plugin-shots --write
+pnpm exec dsh-plugin-shots --write
 
 # Discover and run across multiple repositories with globs
-npx @miorin/dsh-plugin-shots 'plugins/*/scripts/shots.mts' 'plugins/*/scripts/shots/index.mts'
+pnpm dlx @miorin/dsh-plugin-shots 'plugins/*/scripts/shots.mts' 'plugins/*/scripts/shots/index.mts'
 
 # List discovered targets without launching Chrome
-npx @miorin/dsh-plugin-shots --list 'plugins/*/scripts/shots.mts'
+pnpm dlx @miorin/dsh-plugin-shots --list 'plugins/*/scripts/shots.mts'
 ```
 
 ## Options

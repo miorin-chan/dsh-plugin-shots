@@ -22,4 +22,4 @@ Package-specific rules for `@miorin/dsh-plugin-shots`, supplementing the enclosi
 ## Development & checks
 
 - Install dependencies: `pnpm install --frozen-lockfile --ignore-scripts`
-- Full check: `npm run check` (`build`, `typecheck`, `test:unit`, and `build.mts --check`).
+- Full check: `pnpm run check` (`build`, `typecheck`, `test:unit`, and `build.mts --check`).

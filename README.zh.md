@@ -19,16 +19,16 @@
 
 ```sh
 # 在单个插件仓库内运行（输出到临时候选目录）
-npx @miorin/dsh-plugin-shots
+pnpm exec dsh-plugin-shots
 
 # 全部校验通过后原地写回该插件的 docs/assets/screenshots/
-npx @miorin/dsh-plugin-shots --write
+pnpm exec dsh-plugin-shots --write
 
 # 在多仓工作区用 glob 自动发现并批量运行
-npx @miorin/dsh-plugin-shots 'plugins/*/scripts/shots.mts' 'plugins/*/scripts/shots/index.mts'
+pnpm dlx @miorin/dsh-plugin-shots 'plugins/*/scripts/shots.mts' 'plugins/*/scripts/shots/index.mts'
 
 # 只列出发现到的脚本，不启动 Chrome
-npx @miorin/dsh-plugin-shots --list 'plugins/*/scripts/shots.mts'
+pnpm dlx @miorin/dsh-plugin-shots --list 'plugins/*/scripts/shots.mts'
 ```
 
 ## 常用参数
